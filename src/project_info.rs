@@ -123,40 +123,6 @@ impl fmt::Display for TypeChecker {
     }
 }
 
-#[cfg(feature = "fastapi")]
-#[derive(Clone, Debug, Default, Deserialize, Serialize, ValueEnum, PartialEq, Eq)]
-pub enum Database {
-    #[default]
-    Postgresql,
-}
-
-#[cfg(feature = "fastapi")]
-impl fmt::Display for Database {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Self::Postgresql => write!(f, "PostgreSQL"),
-        }
-    }
-}
-
-#[cfg(feature = "fastapi")]
-#[derive(Clone, Debug, Default, Deserialize, Serialize, ValueEnum, PartialEq, Eq)]
-pub enum DatabaseManager {
-    #[default]
-    AsyncPg,
-    // SqlAlchemy,
-}
-
-#[cfg(feature = "fastapi")]
-impl fmt::Display for DatabaseManager {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Self::AsyncPg => write!(f, "asyncpg"),
-            // Self::SqlAlchemy => write!(f, "SQLAlchemy"),
-        }
-    }
-}
-
 struct Prompt {
     prompt_text: String,
     default: Option<String>,
@@ -229,12 +195,6 @@ pub struct ProjectInfo {
 
     #[cfg(feature = "fastapi")]
     pub is_fastapi_project: bool,
-
-    // Note: For future use when other databases are supported
-    /* #[cfg(feature = "fastapi")]
-    pub database: Option<Database>, */
-    #[cfg(feature = "fastapi")]
-    pub database_manager: Option<DatabaseManager>,
 }
 
 impl ProjectInfo {
@@ -533,32 +493,6 @@ fn copyright_year_prompt(license: &LicenseType, default: Option<String>) -> Resu
     Ok(input)
 }
 
-/* #[cfg(feature = "fastapi")]
-fn database_manager_prompt(default: Option<DatabaseManager>) -> Result<DatabaseManager> {
-    let default_str = match default {
-        Some(d) => match d {
-            DatabaseManager::AsyncPg => "1".to_string(),
-            DatabaseManager::SqlAlchemy => "2".to_string(),
-        },
-        None => "AsyncPg".to_string(),
-    };
-    let prompt_text =
-        "Database Manager\n  1 - asyncpg\n  2 - SQLAlchemy Choose from [1, 2]".to_string();
-    let prompt = Prompt {
-        prompt_text,
-        default: Some(default_str),
-    };
-    let input = prompt.show_prompt()?;
-
-    if input == "1" {
-        Ok(DatabaseManager::AsyncPg)
-    } else if input == "2" || input.is_empty() {
-        Ok(DatabaseManager::SqlAlchemy)
-    } else {
-        bail!("Invalid selection");
-    }
-} */
-
 pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
     let config = Config::default().load_config()?;
     let project_name = string_prompt("Project Name".to_string(), None)?;
@@ -706,19 +640,6 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
             use_defaults,
         )?
     };
-
-    #[cfg(feature = "fastapi")]
-    let database_manager = Some(DatabaseManager::AsyncPg);
-    /* let database_manager = if is_fastapi_project {
-        if use_defaults {
-            Some(config.database_manager.unwrap_or_default())
-        } else {
-            let default = config.database_manager.unwrap_or_default();
-            Some(database_manager_prompt(Some(default))?)
-        }
-    } else {
-        None
-    }; */
 
     let is_async_project = {
         #[cfg(feature = "fastapi")]
@@ -868,12 +789,6 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
 
         #[cfg(feature = "fastapi")]
         is_fastapi_project,
-
-        // Note: For future use when other databases are supported
-        /* #[cfg(feature = "fastapi")]
-        database: Some(Database::Postgresql), */
-        #[cfg(feature = "fastapi")]
-        database_manager,
     })
 }
 

@@ -175,21 +175,6 @@ pub enum Param {
     /// Remove the is FastAPI project value
     ResetIsFastapiProject,
 
-    /* #[cfg(feature = "fastapi")]
-    /// Save a default database value
-    Database { value: Database },
-
-    #[cfg(feature = "fastapi")]
-    /// Remove the database value
-    ResetDatabase,
-
-    #[cfg(feature = "fastapi")]
-    /// Save a default database manager
-    DatabaseManager { value: DatabaseManager },
-
-    #[cfg(feature = "fastapi")]
-    /// Remove the database manager value
-    ResetDatabaseManager, */
     /// Rerset the config to the default values
     Reset,
 

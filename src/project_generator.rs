@@ -1244,9 +1244,6 @@ mod tests {
     use insta::assert_yaml_snapshot;
     use tmp_path::tmp_path;
 
-    #[cfg(feature = "fastapi")]
-    use crate::project_info::DatabaseManager;
-
     #[tmp_path]
     fn project_info_dummy() -> ProjectInfo {
         ProjectInfo {
@@ -1286,9 +1283,6 @@ mod tests {
 
             #[cfg(feature = "fastapi")]
             is_fastapi_project: false,
-
-            #[cfg(feature = "fastapi")]
-            database_manager: None,
         }
     }
 
@@ -1791,7 +1785,6 @@ mod tests {
         project_info.project_manager = ProjectManager::Uv;
         project_info.type_checker = TypeChecker::Pyrefly;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(&base).unwrap();
         let expected_file = base.join("pyproject.toml");
@@ -1813,7 +1806,6 @@ mod tests {
         let mut project_info = project_info_dummy();
         project_info.project_manager = ProjectManager::Uv;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(&base).unwrap();
         let expected_file = base.join("justfile");
@@ -1848,7 +1840,6 @@ mod tests {
         let mut project_info = project_info_dummy();
         project_info.project_manager = ProjectManager::Setuptools;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(&base).unwrap();
         let expected_file = base.join("justfile");
@@ -1884,7 +1875,6 @@ mod tests {
         let mut project_info = project_info_dummy();
         project_info.project_manager = ProjectManager::Maturin;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(&base).unwrap();
         let expected_file = base.join("justfile");

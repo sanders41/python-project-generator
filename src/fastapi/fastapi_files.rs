@@ -33,7 +33,7 @@ use crate::{
         },
     },
     file_manager::save_file_with_content,
-    project_info::{DatabaseManager, ProjectInfo},
+    project_info::ProjectInfo,
     utils::is_python_version_or_greater,
 };
 
@@ -88,7 +88,7 @@ pub fn generate_fastapi(project_info: &ProjectInfo) -> Result<()> {
     Ok(())
 }
 
-fn create_example_env_file(project_info: &ProjectInfo) -> String {
+fn create_example_env_file() -> String {
     let mut info = r#"SECRET_KEY=changethis
 FIRST_SUPERUSER_EMAIL=some@email.com
 FIRST_SUPERUSER_PASSWORD=changethis
@@ -106,11 +106,7 @@ PRODUCTION_MODE=false
 "#
     .to_string();
 
-    if let Some(database_manager) = &project_info.database_manager {
-        if database_manager == &DatabaseManager::AsyncPg {
-            info.push_str("DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:{POSTGRES_PORT}/${POSTGRES_DB}\n");
-        }
-    }
+    info.push_str("DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:{POSTGRES_PORT}/${POSTGRES_DB}\n");
 
     info
 }
@@ -118,7 +114,7 @@ PRODUCTION_MODE=false
 fn save_example_env_file(project_info: &ProjectInfo) -> Result<()> {
     let base = &project_info.base_dir();
     let file_path = base.join(".env-example");
-    let file_content = create_example_env_file(project_info);
+    let file_content = create_example_env_file();
 
     save_file_with_content(&file_path, &file_content)?;
 
@@ -418,47 +414,10 @@ fn save_init_file(path: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::project_info::{
-        DatabaseManager, LicenseType, ProjectInfo, ProjectManager, Pyo3PythonManager, TypeChecker,
-    };
-
-    fn project_info_dummy() -> ProjectInfo {
-        ProjectInfo {
-            project_name: "My project".to_string(),
-            project_slug: "my-project".to_string(),
-            source_dir: "my_project".to_string(),
-            project_description: "This is a test".to_string(),
-            creator: "Arthur Dent".to_string(),
-            creator_email: "authur@heartofgold.com".to_string(),
-            license: LicenseType::Mit,
-            copyright_year: Some("2023".to_string()),
-            version: "0.1.0".to_string(),
-            python_version: "3.11".to_string(),
-            min_python_version: "3.11".to_string(),
-            project_manager: ProjectManager::Uv,
-            pyo3_python_manager: Some(Pyo3PythonManager::Uv),
-            type_checker: TypeChecker::Mypy,
-            is_application: true,
-            is_async_project: false,
-            github_actions_python_test_versions: vec!["3.11".to_string()],
-            max_line_length: 100,
-            use_dependabot: true,
-            dependabot_schedule: None,
-            dependabot_day: None,
-            use_continuous_deployment: true,
-            use_release_drafter: true,
-            use_multi_os_ci: true,
-            include_docs: false,
-            docs_info: None,
-            project_root_dir: None,
-            is_fastapi_project: true,
-            database_manager: Some(DatabaseManager::AsyncPg),
-        }
-    }
 
     #[test]
     fn test_create_example_env_file_uses_guarded_secret_defaults() {
-        let content = create_example_env_file(&project_info_dummy());
+        let content = create_example_env_file();
 
         assert!(content.contains("SECRET_KEY=changethis\n"));
         assert!(content.contains("POSTGRES_PASSWORD=changethis\n"));
