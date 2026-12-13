@@ -458,9 +458,6 @@ impl Config {
         #[cfg(feature = "fastapi")]
         print_config_value("FastAPI Project", &config.is_fastapi_project);
 
-        #[cfg(feature = "fastapi")]
-        print_config_value("Database Manager", &config.is_fastapi_project);
-
         Ok(())
     }
 }
