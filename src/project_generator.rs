@@ -389,6 +389,7 @@ license = "{license_text}""#,
                             r#"
 readme = "README.md"
 dynamic = ["version"]
+requires-python = ">={min_python_version}"
 dependencies = []
 
 [tool.maturin]
@@ -1467,6 +1468,18 @@ mod tests {
             (r"==\d+\.\d+\.\d+", "==1.0.0"),
             (r">=\d+\.\d+\.\d+", ">=1.0.0"),
         ]}, { assert_yaml_snapshot!(content);});
+    }
+
+    #[test]
+    fn test_create_pyproject_toml_pyo3_setuptools_requires_python() {
+        let mut project_info = project_info_dummy();
+        project_info.project_manager = ProjectManager::Maturin;
+        project_info.pyo3_python_manager = Some(Pyo3PythonManager::Setuptools);
+        project_info.min_python_version = "3.12".to_string();
+
+        let content = create_pyproject_toml(&project_info).unwrap();
+
+        assert!(content.contains(r#"requires-python = ">=3.12""#));
     }
 
     #[test]
