@@ -643,36 +643,12 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         python_min_version_prompt(min_python_version_default)?
     };
 
-    let github_actions_python_test_version_default =
-        match config.github_actions_python_test_versions {
-            Some(versions) => versions,
-            None => {
-                let mut split_version = min_python_version.split('.');
-                if let Some(v) = split_version.nth(1) {
-                    let min = v.parse::<i32>()?;
-                    if min >= 12 {
-                        vec![format!("3.{min}")]
-                    } else {
-                        let mut versions: Vec<String> = Vec::new();
-
-                        // Up to 3.15
-                        for i in min..16 {
-                            versions.push(format!("3.{i}"));
-                        }
-
-                        versions
-                    }
-                } else {
-                    vec![
-                        "3.11".to_string(),
-                        "3.12".to_string(),
-                        "3.13".to_string(),
-                        "3.14".to_string(),
-                        "3.15".to_string(),
-                    ]
-                }
-            }
-        };
+    let github_actions_python_test_version_default = match config
+        .github_actions_python_test_versions
+    {
+        Some(versions) => versions,
+        None => default_github_actions_python_test_versions(&min_python_version, &python_version)?,
+    };
     let github_actions_python_test_versions = if use_defaults {
         github_actions_python_test_version_default
     } else {
@@ -901,6 +877,22 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
     })
 }
 
+fn default_github_actions_python_test_versions(
+    min_python_version: &str,
+    python_version: &str,
+) -> Result<Vec<String>> {
+    let minor = |version: &str| -> Result<i32> {
+        match version.split('.').nth(1) {
+            Some(v) => Ok(v.parse::<i32>()?),
+            None => bail!("{version} is not a valid Python version"),
+        }
+    };
+    let min = minor(min_python_version)?;
+    let max = minor(python_version)?.max(min);
+
+    Ok((min..=max).map(|i| format!("3.{i}")).collect())
+}
+
 fn github_actions_python_test_versions_prompt(default: Vec<String>) -> Result<Vec<String>> {
     let default_str = default.join(", ");
     let prompt = Prompt {
@@ -1002,6 +994,23 @@ fn python_version_prompt(default: String) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_default_github_actions_python_test_versions() {
+        assert_eq!(
+            default_github_actions_python_test_versions("3.11", "3.15").unwrap(),
+            vec!["3.11", "3.12", "3.13", "3.14", "3.15"]
+        );
+        assert_eq!(
+            default_github_actions_python_test_versions("3.12", "3.15").unwrap(),
+            vec!["3.12", "3.13", "3.14", "3.15"]
+        );
+        assert_eq!(
+            default_github_actions_python_test_versions("3.13", "3.12").unwrap(),
+            vec!["3.13"]
+        );
+        assert!(default_github_actions_python_test_versions("3", "3.15").is_err());
+    }
 
     #[test]
     fn test_dependabot_day_choice_round_trip() {
