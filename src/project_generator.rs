@@ -308,13 +308,17 @@ fn save_prek_toml_file(project_info: &ProjectInfo) -> Result<()> {
     Ok(())
 }
 
+pub fn toml_escape(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
 fn create_pyproject_toml(project_info: &ProjectInfo) -> Result<String> {
     let module = project_info.module_name();
     let min_python_version = &project_info.min_python_version;
     let project_name = &module.replace('_', "-");
-    let project_description = &project_info.project_description;
-    let creator = &project_info.creator;
-    let creator_email = &project_info.creator_email;
+    let project_description = &toml_escape(&project_info.project_description);
+    let creator = &toml_escape(&project_info.creator);
+    let creator_email = &toml_escape(&project_info.creator_email);
     let license = &project_info.license;
     let license_text = license_str(&project_info.license);
     let max_line_length = &project_info.max_line_length;
@@ -1640,6 +1644,17 @@ mod tests {
             (r"==\d+\.\d+\.\d+", "==1.0.0"),
             (r">=\d+\.\d+\.\d+", ">=1.0.0"),
         ]}, { assert_yaml_snapshot!(content);});
+    }
+
+    #[test]
+    fn test_create_pyproject_toml_escapes_user_text() {
+        let mut project_info = project_info_dummy();
+        project_info.project_description = r#"A "fast" C:\ parser"#.to_string();
+        project_info.creator = r#"Arthur "Earthman" Dent"#.to_string();
+        let content = create_pyproject_toml(&project_info).unwrap();
+
+        assert!(content.contains(r#"description = "A \"fast\" C:\\ parser""#));
+        assert!(content.contains(r#"name = "Arthur \"Earthman\" Dent""#));
     }
 
     #[test]
