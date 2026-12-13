@@ -4,7 +4,6 @@ use std::{
 };
 
 use anyhow::Result;
-use rayon::prelude::*;
 
 use crate::{
     fastapi::{
@@ -81,11 +80,8 @@ pub fn generate_fastapi(project_info: &ProjectInfo) -> Result<()> {
         save_version_route,
         save_version_route_test_file,
     ]
-    .into_par_iter()
-    .map(|f| f(project_info))
-    .collect::<Result<Vec<_>, _>>()?;
-
-    Ok(())
+    .into_iter()
+    .try_for_each(|f| f(project_info))
 }
 
 fn create_example_env_file() -> String {
@@ -312,11 +308,8 @@ fn create_directories(project_info: &ProjectInfo) -> Result<()> {
         create_services_dir,
         create_test_dir,
     ]
-    .into_par_iter()
-    .map(|f| f(project_info))
-    .collect::<Result<Vec<_>, _>>()?;
-
-    Ok(())
+    .into_iter()
+    .try_for_each(|f| f(project_info))
 }
 
 fn create_api_dir(project_info: &ProjectInfo) -> Result<()> {
