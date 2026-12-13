@@ -10,11 +10,10 @@ use crate::{
 fn create_cargo_toml_file(
     project_slug: &str,
     project_description: &str,
-    source_dir: &str,
+    module: &str,
     license_type: &LicenseType,
 ) -> String {
     let license = license_str(license_type);
-    let name = source_dir.replace([' ', '-'], "_");
     let project_description = toml_escape(project_description);
 
     format!(
@@ -27,7 +26,7 @@ license = "{license}"
 readme = "README.md"
 
 [lib]
-name = "_{name}"
+name = "_{module}"
 crate-type = ["cdylib"]
 
 [dependencies]
@@ -40,7 +39,7 @@ pub fn save_cargo_toml_file(project_info: &ProjectInfo) -> Result<()> {
     let content = create_cargo_toml_file(
         &project_info.project_slug,
         &project_info.project_description,
-        &project_info.source_dir,
+        &project_info.module_name(),
         &project_info.license,
     );
 
