@@ -1978,9 +1978,6 @@ mod tests {
     use std::fs::create_dir_all;
     use tmp_path::tmp_path;
 
-    #[cfg(feature = "fastapi")]
-    use crate::project_info::DatabaseManager;
-
     #[tmp_path]
     fn project_info_dummy() -> ProjectInfo {
         ProjectInfo {
@@ -2020,9 +2017,6 @@ mod tests {
 
             #[cfg(feature = "fastapi")]
             is_fastapi_project: false,
-
-            #[cfg(feature = "fastapi")]
-            database_manager: None,
         }
     }
 
@@ -2073,7 +2067,6 @@ mod tests {
         let mut project_info = project_info_dummy();
         project_info.project_manager = ProjectManager::Maturin;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(base.join(".github/workflows")).unwrap();
         let expected_file = base.join(".github/workflows/testing.yml");
@@ -2109,7 +2102,6 @@ mod tests {
         let mut project_info = project_info_dummy();
         project_info.project_manager = ProjectManager::Setuptools;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(base.join(".github/workflows")).unwrap();
         let expected_file = base.join(".github/workflows/testing.yml");
@@ -2199,7 +2191,6 @@ mod tests {
         let mut project_info = project_info_dummy();
         project_info.project_manager = ProjectManager::Uv;
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(base.join(".github/workflows")).unwrap();
         let expected_file = base.join(".github/workflows/testing.yml");
@@ -2565,7 +2556,6 @@ mod tests {
     fn test_save_deploy_files() {
         let mut project_info = project_info_dummy();
         project_info.is_fastapi_project = true;
-        project_info.database_manager = Some(DatabaseManager::AsyncPg);
         let base = project_info.base_dir();
         create_dir_all(base.join(".github/workflows")).unwrap();
         let expected_test_file = base.join(".github/workflows/deploy_testing.yml");

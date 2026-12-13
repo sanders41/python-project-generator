@@ -800,9 +800,7 @@ pub fn save_entrypoint_script(project_info: &ProjectInfo) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::project_info::{
-        DatabaseManager, LicenseType, ProjectInfo, Pyo3PythonManager, TypeChecker,
-    };
+    use crate::project_info::{LicenseType, ProjectInfo, Pyo3PythonManager, TypeChecker};
     use insta::assert_yaml_snapshot;
     use std::fs::create_dir_all;
     use tmp_path::tmp_path;
@@ -844,7 +842,6 @@ mod tests {
             docs_info: None,
             project_root_dir: Some(tmp_path),
             is_fastapi_project: true,
-            database_manager: Some(DatabaseManager::AsyncPg),
         }
     }
 

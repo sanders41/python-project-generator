@@ -39,11 +39,6 @@ pub struct Config {
     #[cfg(feature = "fastapi")]
     pub is_fastapi_project: Option<bool>,
 
-    /* #[cfg(feature = "fastapi")]
-    pub database: Option<Database>,
-
-    #[cfg(feature = "fastapi")]
-    pub database_manager: Option<DatabaseManager>, */
     #[serde(skip)]
     config_dir: Rc<Option<PathBuf>>,
     #[serde(skip)]
@@ -77,11 +72,6 @@ impl Default for Config {
 
             #[cfg(feature = "fastapi")]
             is_fastapi_project: None,
-            /* #[cfg(feature = "fastapi")]
-            database: None,
-
-            #[cfg(feature = "fastapi")]
-            database_manager: None, */
         }
     }
 }
@@ -387,30 +377,6 @@ impl Config {
         self.handle_save_config(|config| &mut config.is_fastapi_project, None)?;
         Ok(())
     }
-
-    /* #[cfg(feature = "fastapi")]
-    pub fn save_database(&self, value: Database) -> Result<()> {
-        self.handle_save_config(|config| &mut config.database, Some(value))?;
-        Ok(())
-    }
-
-    #[cfg(feature = "fastapi")]
-    pub fn reset_database(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.database, None)?;
-        Ok(())
-    }
-
-    #[cfg(feature = "fastapi")]
-    pub fn save_database_manager(&self, value: DatabaseManager) -> Result<()> {
-        self.handle_save_config(|config| &mut config.database_manager, Some(value))?;
-        Ok(())
-    }
-
-    #[cfg(feature = "fastapi")]
-    pub fn reset_database_manager(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.database_manager, None)?;
-        Ok(())
-    } */
 
     pub fn show(&self) -> Result<()> {
         let config = self.load_config()?;
@@ -988,50 +954,4 @@ mod tests {
 
         assert_eq!(result.is_fastapi_project, None);
     }
-
-    /* #[cfg(feature = "fastapi")]
-    #[test]
-    fn test_save_database() {
-        let config = mock_config();
-        let expected = Database::Postgresql;
-        config.save_database(expected.clone()).unwrap();
-        let result = config.load_config().unwrap();
-
-        assert_eq!(result.database, Some(expected));
-    }
-
-    #[cfg(feature = "fastapi")]
-    #[test]
-    fn test_reset_database() {
-        let config = mock_config();
-        config.save_database(Database::Postgresql).unwrap();
-        config.reset_database().unwrap();
-        let result = config.load_config().unwrap();
-
-        assert_eq!(result.database, None);
-    }
-
-    #[cfg(feature = "fastapi")]
-    #[test]
-    fn test_save_database_manager() {
-        let config = mock_config();
-        let expected = DatabaseManager::AsyncPg;
-        config.save_database_manager(expected.clone()).unwrap();
-        let result = config.load_config().unwrap();
-
-        assert_eq!(result.database_manager, Some(expected));
-    }
-
-    #[cfg(feature = "fastapi")]
-    #[test]
-    fn test_reset_database_manager() {
-        let config = mock_config();
-        config
-            .save_database_manager(DatabaseManager::SqlAlchemy)
-            .unwrap();
-        config.reset_database_manager().unwrap();
-        let result = config.load_config().unwrap();
-
-        assert_eq!(result.database_manager, None);
-    } */
 }

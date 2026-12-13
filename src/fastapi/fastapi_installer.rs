@@ -33,10 +33,6 @@ pub fn install_fastapi_dependencies(project_info: &ProjectInfo) -> Result<()> {
 
 fn uv_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
     let dependencies = FASTAPI_BASE_DEPENDENCIES.to_vec();
-    /* if project_info.database_manager == Some(DatabaseManager::SqlAlchemy) {
-        dependencies.push("sqlalchemy");
-        dependencies.push("alembic");
-    } */
     let mut args = vec!["add"];
     args.extend(dependencies);
     let output = std::process::Command::new("uv")
@@ -81,10 +77,6 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
 
     let dependencies = FASTAPI_BASE_DEPENDENCIES.to_vec();
     let dev_dependencies = FASTAPI_BASE_DEV_DEPENDENCIES.to_vec();
-    /* if project_info.database_manager == Some(DatabaseManager::SqlAlchemy) {
-        dependencies.push("sqlalchemy");
-        dependencies.push("alembic");
-    } */
     let mut args = vec!["-m", "pip", "install"];
     args.extend(dependencies);
     args.extend(dev_dependencies);

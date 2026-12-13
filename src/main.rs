@@ -270,9 +270,6 @@ mod tests {
 
             #[cfg(feature = "fastapi")]
             is_fastapi_project: false,
-
-            #[cfg(feature = "fastapi")]
-            database_manager: None,
         }
     }
 }
