@@ -1,6 +1,6 @@
 use std::fs::File;
 
-use anyhow::{bail, Result};
+use anyhow::{Context, Result};
 
 use crate::{
     file_manager::save_file_with_content,
@@ -216,50 +216,32 @@ fn save_version_file(project_info: &ProjectInfo) -> Result<()> {
 }
 
 pub fn generate_python_files(project_info: &ProjectInfo) -> Result<()> {
-    if save_project_init_file(project_info).is_err() {
-        bail!("Error creating __init__.py file");
-    }
+    save_project_init_file(project_info).context("Error creating __init__.py file")?;
 
-    if save_test_init_file(project_info).is_err() {
-        bail!("Error creating __init__.py file");
-    }
+    save_test_init_file(project_info).context("Error creating tests/__init__.py file")?;
 
     #[cfg(not(feature = "fastapi"))]
     if project_info.is_application {
-        if save_main_files(project_info).is_err() {
-            bail!("Error creating main files");
-        }
+        save_main_files(project_info).context("Error creating main files")?;
 
-        if save_main_test_file(project_info).is_err() {
-            bail!("Error creating main test file");
-        }
+        save_main_test_file(project_info).context("Error creating main test file")?;
     }
 
     #[cfg(feature = "fastapi")]
     if project_info.is_application && !project_info.is_fastapi_project {
-        if save_main_files(project_info).is_err() {
-            bail!("Error creating main files");
-        }
+        save_main_files(project_info).context("Error creating main files")?;
 
-        if save_main_test_file(project_info).is_err() {
-            bail!("Error creating main test file");
-        }
+        save_main_test_file(project_info).context("Error creating main test file")?;
     }
 
-    if project_info.project_manager != ProjectManager::Maturin
-        && save_version_file(project_info).is_err()
-    {
-        bail!("Error creating version file");
+    if project_info.project_manager != ProjectManager::Maturin {
+        save_version_file(project_info).context("Error creating version file")?;
     }
 
     if let ProjectManager::Maturin = project_info.project_manager {
-        if save_pyi_file(project_info).is_err() {
-            bail!("Error creating pyi file");
-        }
+        save_pyi_file(project_info).context("Error creating pyi file")?;
 
-        if save_pyo3_test_file(project_info).is_err() {
-            bail!("Error creating pyo3 test file");
-        }
+        save_pyo3_test_file(project_info).context("Error creating pyo3 test file")?;
     }
 
     Ok(())

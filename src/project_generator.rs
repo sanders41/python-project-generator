@@ -1,6 +1,6 @@
 use std::fs::create_dir_all;
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 
 use crate::{
     file_manager::{save_empty_src_file, save_file_with_content},
@@ -1160,48 +1160,30 @@ fn save_readme_file(project_info: &ProjectInfo) -> Result<()> {
 }
 
 pub fn generate_project(project_info: &ProjectInfo) -> Result<()> {
-    if create_directories(project_info).is_err() {
-        bail!("Error creating project directories");
-    }
+    create_directories(project_info).context("Error creating project directories")?;
 
-    if save_gitigngore_file(project_info).is_err() {
-        bail!("Error creating .gitignore file");
-    }
+    save_gitigngore_file(project_info).context("Error creating .gitignore file")?;
 
-    if save_prek_toml_file(project_info).is_err() {
-        bail!("Error creating prek.toml file");
-    }
+    save_prek_toml_file(project_info).context("Error creating prek.toml file")?;
 
-    if save_readme_file(project_info).is_err() {
-        bail!("Error creating README.md file");
-    }
+    save_readme_file(project_info).context("Error creating README.md file")?;
 
     generate_license(project_info)?;
 
-    if save_empty_src_file(project_info, "py.typed").is_err() {
-        bail!("Error creating py.typed file");
-    }
+    save_empty_src_file(project_info, "py.typed").context("Error creating py.typed file")?;
 
     generate_python_files(project_info)?;
 
-    if save_pyproject_toml_file(project_info).is_err() {
-        bail!("Error creating pyproject.toml file");
-    }
+    save_pyproject_toml_file(project_info).context("Error creating pyproject.toml file")?;
 
-    if save_justfile(project_info).is_err() {
-        bail!("Error creating justfile");
-    }
+    save_justfile(project_info).context("Error creating justfile")?;
 
     match &project_info.project_manager {
         ProjectManager::Maturin => {
             if let Some(_pyo3_python_manager) = &project_info.pyo3_python_manager {
-                if save_lib_file(project_info).is_err() {
-                    bail!("Error creating Rust lib.rs file");
-                }
+                save_lib_file(project_info).context("Error creating Rust lib.rs file")?;
 
-                if save_cargo_toml_file(project_info).is_err() {
-                    bail!("Error creating Rust lib.rs file");
-                }
+                save_cargo_toml_file(project_info).context("Error creating Cargo.toml file")?;
             } else {
                 bail!("A PyO3 Python Manager is required with Maturin");
             }
@@ -1213,55 +1195,43 @@ pub fn generate_project(project_info: &ProjectInfo) -> Result<()> {
     #[cfg(feature = "fastapi")]
     if project_info.use_continuous_deployment {
         if project_info.is_fastapi_project {
-            if save_deploy_files(project_info).is_err() {
-                bail!("Error creating deploy files");
-            }
-        } else if save_pypi_publish_file(project_info).is_err() {
-            bail!("Error creating PyPI publish file");
+            save_deploy_files(project_info).context("Error creating deploy files")?;
+        } else {
+            save_pypi_publish_file(project_info).context("Error creating PyPI publish file")?;
         }
     }
 
     #[cfg(not(feature = "fastapi"))]
-    if project_info.use_continuous_deployment && save_pypi_publish_file(project_info).is_err() {
-        bail!("Error creating PyPI publish file");
-    }
-
-    if project_info.include_docs && save_docs_publish_file(project_info).is_err() {
-        bail!("Error creating docs publish file");
-    }
-
-    if project_info.use_multi_os_ci {
-        if save_ci_testing_multi_os_file(project_info).is_err() {
-            bail!("Error creating CI testing file");
-        }
-    } else if save_ci_testing_linux_only_file(project_info).is_err() {
-        bail!("Error creating CI testing file");
+    if project_info.use_continuous_deployment {
+        save_pypi_publish_file(project_info).context("Error creating PyPI publish file")?;
     }
 
     if project_info.include_docs {
-        if save_mkdocs_yaml(project_info).is_err() {
-            bail!("Error creating mkdocs.yml file");
-        }
-
-        if save_docs_cname(project_info).is_err() {
-            bail!("Error creating CNAME file for docs");
-        }
-
-        if save_docs_index_md(project_info).is_err() {
-            bail!("Error index.md file for docs");
-        }
-
-        if save_docs_css(project_info).is_err() {
-            bail!("Error saving docs css file");
-        }
+        save_docs_publish_file(project_info).context("Error creating docs publish file")?;
     }
 
-    if project_info.use_dependabot && save_dependabot_file(project_info).is_err() {
-        bail!("Error creating dependabot file");
+    if project_info.use_multi_os_ci {
+        save_ci_testing_multi_os_file(project_info).context("Error creating CI testing file")?;
+    } else {
+        save_ci_testing_linux_only_file(project_info).context("Error creating CI testing file")?;
     }
 
-    if project_info.use_release_drafter && save_release_drafter_file(project_info).is_err() {
-        bail!("Error creating release drafter file");
+    if project_info.include_docs {
+        save_mkdocs_yaml(project_info).context("Error creating mkdocs.yml file")?;
+
+        save_docs_cname(project_info).context("Error creating CNAME file for docs")?;
+
+        save_docs_index_md(project_info).context("Error creating index.md file for docs")?;
+
+        save_docs_css(project_info).context("Error saving docs css file")?;
+    }
+
+    if project_info.use_dependabot {
+        save_dependabot_file(project_info).context("Error creating dependabot file")?;
+    }
+
+    if project_info.use_release_drafter {
+        save_release_drafter_file(project_info).context("Error creating release drafter file")?;
     }
 
     Ok(())
@@ -1332,6 +1302,19 @@ mod tests {
         assert!(src.join("py.typed").is_file());
         assert!(src.join("__init__.py").is_file());
         assert!(src.join("main.py").is_file());
+    }
+
+    #[test]
+    fn test_generate_project_error_keeps_cause() {
+        let mut project_info = project_info_dummy();
+        project_info.project_manager = ProjectManager::Maturin;
+        project_info.pyo3_python_manager = None;
+
+        let err = generate_project(&project_info).unwrap_err();
+        let message = format!("{err:#}");
+
+        assert!(message.contains("Error creating pyproject.toml file"));
+        assert!(message.contains("A PyO3 Python manager is required"));
     }
 
     fn docs_info_dummy() -> DocsInfo {
