@@ -406,33 +406,35 @@ fn dependabot_schedule_prompt(
     }
 }
 
+fn project_manager_choice(project_manager: &ProjectManager) -> &'static str {
+    match project_manager {
+        ProjectManager::Uv => "1",
+        ProjectManager::Maturin => "2",
+        ProjectManager::Setuptools => "3",
+    }
+}
+
+fn parse_project_manager(input: &str) -> Result<ProjectManager> {
+    match input {
+        "1" => Ok(ProjectManager::Uv),
+        "2" => Ok(ProjectManager::Maturin),
+        "3" => Ok(ProjectManager::Setuptools),
+        _ => bail!("Invalid selection"),
+    }
+}
+
 fn project_manager_prompt(default: Option<ProjectManager>) -> Result<ProjectManager> {
-    let default_str = match default {
-        Some(d) => match d {
-            ProjectManager::Uv => "1".to_string(),
-            ProjectManager::Maturin => "3".to_string(),
-            ProjectManager::Setuptools => "4".to_string(),
-        },
-        None => "uv".to_string(),
-    };
+    let default_str = default.map_or("1", |d| project_manager_choice(&d));
     let prompt_text =
         "Project Manager\n  1 - uv\n  2 - Maturin\n  3 - setuptools\n  Choose from [1, 2, 3]"
             .to_string();
     let prompt = Prompt {
         prompt_text,
-        default: Some(default_str),
+        default: Some(default_str.to_string()),
     };
     let input = prompt.show_prompt()?;
 
-    if input == "1" {
-        Ok(ProjectManager::Uv)
-    } else if input == "2" || input.is_empty() {
-        Ok(ProjectManager::Maturin)
-    } else if input == "3" {
-        Ok(ProjectManager::Setuptools)
-    } else {
-        bail!("Invalid selection");
-    }
+    parse_project_manager(&input)
 }
 
 fn pyo3_python_manager_prompt(default: Option<Pyo3PythonManager>) -> Result<Pyo3PythonManager> {
@@ -1004,6 +1006,18 @@ fn python_version_prompt(default: String) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_project_manager_choice_round_trip() {
+        for project_manager in [
+            ProjectManager::Uv,
+            ProjectManager::Maturin,
+            ProjectManager::Setuptools,
+        ] {
+            let parsed = parse_project_manager(project_manager_choice(&project_manager)).unwrap();
+            assert_eq!(parsed, project_manager);
+        }
+    }
 
     #[test]
     fn test_valid_two_digit_python_version() {
