@@ -3,6 +3,7 @@ use anyhow::Result;
 use crate::{
     file_manager::save_file_with_content,
     licenses::license_str,
+    project_generator::toml_escape,
     project_info::{LicenseType, ProjectInfo},
 };
 
@@ -14,6 +15,7 @@ fn create_cargo_toml_file(
 ) -> String {
     let license = license_str(license_type);
     let name = source_dir.replace([' ', '-'], "_");
+    let project_description = toml_escape(project_description);
 
     format!(
         r#"[package]
@@ -162,6 +164,18 @@ mod tests {
         insta::with_settings!({filters => vec![
             (r"\d+\.\d+\.\d+", "1.0.0"),
         ]}, { assert_yaml_snapshot!(content);});
+    }
+
+    #[test]
+    fn test_create_cargo_toml_file_escapes_description() {
+        let content = create_cargo_toml_file(
+            "my-project",
+            r#"A "fast" parser"#,
+            "my_project",
+            &LicenseType::Mit,
+        );
+
+        assert!(content.contains(r#"description = "A \"fast\" parser""#));
     }
 
     #[test]
