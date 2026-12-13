@@ -74,7 +74,7 @@ fn create(project_info: &ProjectInfo) -> Result<()> {
 }
 
 fn print_error(err: Error) {
-    eprintln!("\n{}", err.to_string().red());
+    eprintln!("\n{}", format!("{err:#}").red());
 }
 
 fn delete_slug(project_info: &ProjectInfo) -> Result<()> {
