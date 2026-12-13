@@ -593,15 +593,14 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         license_prompt(config.license)?
     };
     let copyright_year = if let LicenseType::Mit = license {
-        if let Ok(now) = OffsetDateTime::now_local() {
-            if use_defaults {
-                Some(now.year().to_string())
-            } else {
-                let result = copyright_year_prompt(&license, Some(now.year().to_string()))?;
-                Some(result)
-            }
+        let year = OffsetDateTime::now_local()
+            .unwrap_or_else(|_| OffsetDateTime::now_utc())
+            .year()
+            .to_string();
+        if use_defaults {
+            Some(year)
         } else {
-            None
+            Some(copyright_year_prompt(&license, Some(year))?)
         }
     } else {
         None
