@@ -16,6 +16,12 @@ pub enum BooleanChoice {
     False,
 }
 
+impl From<BooleanChoice> for bool {
+    fn from(value: BooleanChoice) -> Self {
+        matches!(value, BooleanChoice::True)
+    }
+}
+
 #[derive(Debug, Parser)]
 #[clap(author, version, about = "Generates a Python project")]
 pub struct Args {
