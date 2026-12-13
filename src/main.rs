@@ -466,7 +466,12 @@ fn main() {
                     exit(1);
                 }
             }
-            Param::Show => Config::default().show(),
+            Param::Show => {
+                if let Err(e) = Config::default().show() {
+                    print_error(e);
+                    exit(1);
+                }
+            }
         },
     }
 }

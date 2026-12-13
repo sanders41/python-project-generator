@@ -564,7 +564,7 @@ fn database_manager_prompt(default: Option<DatabaseManager>) -> Result<DatabaseM
 } */
 
 pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
-    let config = Config::default().load_config();
+    let config = Config::default().load_config()?;
     let project_name = string_prompt("Project Name".to_string(), None)?;
     let project_slug_default = project_name.replace(' ', "-").to_lowercase();
     let project_slug = default_or_prompt_string(
