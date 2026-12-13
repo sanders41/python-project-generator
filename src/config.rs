@@ -5,7 +5,7 @@ use std::{
     rc::Rc,
 };
 
-use anyhow::{bail, Result};
+use anyhow::{anyhow, bail, Result};
 use colored::*;
 use serde::{Deserialize, Serialize};
 
@@ -87,49 +87,27 @@ impl Default for Config {
 }
 
 impl Config {
-    pub fn load_config(&self) -> Self {
+    pub fn load_config(&self) -> Result<Self> {
         if let Some(config_file) = &*self.config_file_path {
             if config_file.exists() {
-                if let Ok(config_str) = read_to_string(config_file) {
-                    if let Ok(config) = serde_json::from_str::<Self>(&config_str) {
-                        return Self {
-                            creator: config.creator,
-                            creator_email: config.creator_email,
-                            license: config.license,
-                            python_version: config.python_version,
-                            min_python_version: config.min_python_version,
-                            project_manager: config.project_manager,
-                            pyo3_python_manager: config.pyo3_python_manager,
-                            type_checker: config.type_checker,
-                            is_async_project: config.is_async_project,
-                            is_application: config.is_application,
-                            github_actions_python_test_versions: config
-                                .github_actions_python_test_versions,
-                            max_line_length: config.max_line_length,
-                            use_dependabot: config.use_dependabot,
-                            dependabot_schedule: config.dependabot_schedule,
-                            dependabot_day: config.dependabot_day,
-                            use_continuous_deployment: config.use_continuous_deployment,
-                            use_release_drafter: config.use_release_drafter,
-                            use_multi_os_ci: config.use_multi_os_ci,
-                            include_docs: config.include_docs,
-                            config_dir: self.config_dir.clone(),
-                            config_file_path: self.config_file_path.clone(),
-
-                            #[cfg(feature = "fastapi")]
-                            is_fastapi_project: config.is_fastapi_project,
-                            /* #[cfg(feature = "fastapi")]
-                            database: config.database,
-
-                            #[cfg(feature = "fastapi")]
-                            database_manager: config.database_manager, */
-                        };
-                    }
-                }
+                let config_str = read_to_string(config_file).map_err(|e| {
+                    anyhow!("Unable to read config file {}: {e}", config_file.display())
+                })?;
+                let config = serde_json::from_str::<Self>(&config_str).map_err(|e| {
+                    anyhow!(
+                        "Unable to read config file {}: {e}. Fix the file or run `python-project config reset`",
+                        config_file.display()
+                    )
+                })?;
+                return Ok(Self {
+                    config_dir: Rc::clone(&self.config_dir),
+                    config_file_path: Rc::clone(&self.config_file_path),
+                    ..config
+                });
             }
         };
 
-        Self::default()
+        Ok(Self::default())
     }
 
     pub fn reset() -> Result<()> {
@@ -275,7 +253,7 @@ impl Config {
     }
 
     fn handle_save_github_actions_python_test_versions(&self, value: Option<String>) -> Result<()> {
-        let mut config = self.load_config();
+        let mut config = self.load_config()?;
 
         if let Some(v) = value {
             let versions = v
@@ -384,7 +362,7 @@ impl Config {
     where
         F: FnOnce(&mut Self) -> &mut Option<T>,
     {
-        let mut config = self.load_config();
+        let mut config = self.load_config()?;
         let field = func(&mut config);
         *field = value;
         config.save()?;
@@ -428,8 +406,8 @@ impl Config {
         Ok(())
     } */
 
-    pub fn show(&self) {
-        let config = self.load_config();
+    pub fn show(&self) -> Result<()> {
+        let config = self.load_config()?;
         print_config_value("Creator", &config.creator);
         print_config_value("Creator Email", &config.creator_email);
         print_config_value("License", &config.license);
@@ -476,6 +454,8 @@ impl Config {
 
         #[cfg(feature = "fastapi")]
         print_config_value("Database Manager", &config.is_fastapi_project);
+
+        Ok(())
     }
 }
 
@@ -565,9 +545,23 @@ mod tests {
         config.creator = Some("Some Person".to_string());
         config.creator_email = Some("someone@email.com".to_string());
         config.save().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result, config);
+    }
+
+    #[test]
+    fn test_invalid_config_is_not_overwritten() {
+        let config = mock_config();
+        let config_file = config.config_file_path.as_ref().as_ref().unwrap();
+        let invalid = r#"{"creator": "Some Person", "project_manager": "Poetry"}"#;
+        std::fs::write(config_file, invalid).unwrap();
+
+        assert!(config.load_config().is_err());
+        assert!(config
+            .save_creator_email("someone@email.com".to_string())
+            .is_err());
+        assert_eq!(read_to_string(config_file).unwrap(), invalid);
     }
 
     #[test]
@@ -575,7 +569,7 @@ mod tests {
         let config = mock_config();
         let expected = "Some Person".to_string();
         config.save_creator(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.creator, Some(expected));
     }
@@ -585,7 +579,7 @@ mod tests {
         let config = mock_config();
         config.save_creator("Some Person".to_string()).unwrap();
         config.reset_creator().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert!(result.creator.is_none());
     }
@@ -595,7 +589,7 @@ mod tests {
         let config = mock_config();
         let expected = "someone@email.com".to_string();
         config.save_creator_email(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.creator_email, Some(expected));
     }
@@ -607,7 +601,7 @@ mod tests {
             .save_creator_email("someone@email.com".to_string())
             .unwrap();
         config.reset_creator_email().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.creator_email, None);
     }
@@ -617,7 +611,7 @@ mod tests {
         let config = mock_config();
         let expected = LicenseType::Apache2;
         config.save_license(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.license, Some(expected));
     }
@@ -627,7 +621,7 @@ mod tests {
         let config = mock_config();
         config.save_license(LicenseType::Apache2).unwrap();
         config.reset_license().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.license, None);
     }
@@ -637,7 +631,7 @@ mod tests {
         let config = mock_config();
         let expected = "3.12".to_string();
         config.save_python_version(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.python_version, Some(expected));
     }
@@ -647,7 +641,7 @@ mod tests {
         let config = mock_config();
         config.save_python_version("3.12".to_string()).unwrap();
         config.reset_python_version().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.python_version, None);
     }
@@ -657,7 +651,7 @@ mod tests {
         let config = mock_config();
         let expected = "3.12".to_string();
         config.save_min_python_version(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.min_python_version, Some(expected));
     }
@@ -667,7 +661,7 @@ mod tests {
         let config = mock_config();
         config.save_min_python_version("3.12".to_string()).unwrap();
         config.reset_min_python_version().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.min_python_version, None);
     }
@@ -677,7 +671,7 @@ mod tests {
         let config = mock_config();
         let expected = ProjectManager::Maturin;
         config.save_project_manager(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.project_manager, Some(expected));
     }
@@ -689,7 +683,7 @@ mod tests {
             .save_project_manager(ProjectManager::Maturin)
             .unwrap();
         config.reset_project_manager().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.project_manager, None);
     }
@@ -699,7 +693,7 @@ mod tests {
         let config = mock_config();
         let expected = Pyo3PythonManager::Uv;
         config.save_pyo3_python_manager(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.pyo3_python_manager, Some(expected));
     }
@@ -711,7 +705,7 @@ mod tests {
             .save_pyo3_python_manager(Pyo3PythonManager::Uv)
             .unwrap();
         config.reset_pyo3_python_manager().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.pyo3_python_manager, None);
     }
@@ -721,7 +715,7 @@ mod tests {
         let config = mock_config();
         let expected = true;
         config.save_is_async_project(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.is_async_project, Some(expected));
     }
@@ -731,7 +725,7 @@ mod tests {
         let config = mock_config();
         config.save_is_async_project(true).unwrap();
         config.reset_is_async_project().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.is_async_project, None);
     }
@@ -741,7 +735,7 @@ mod tests {
         let config = mock_config();
         let expected = false;
         config.save_is_application(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.is_application, Some(expected));
     }
@@ -751,7 +745,7 @@ mod tests {
         let config = mock_config();
         config.save_is_application(false).unwrap();
         config.reset_is_application().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.is_application, None);
     }
@@ -763,7 +757,7 @@ mod tests {
         config
             .save_github_actions_python_test_versions("3.11, 3.12".to_string())
             .unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.github_actions_python_test_versions, Some(expected));
     }
@@ -775,7 +769,7 @@ mod tests {
             .save_github_actions_python_test_versions("3.11, 3.12".to_string())
             .unwrap();
         config.reset_github_actions_python_test_versions().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.github_actions_python_test_versions, None);
     }
@@ -785,7 +779,7 @@ mod tests {
         let config = mock_config();
         let expected = 42;
         config.save_max_line_length(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.max_line_length, Some(expected));
     }
@@ -795,7 +789,7 @@ mod tests {
         let config = mock_config();
         config.save_max_line_length(42).unwrap();
         config.reset_max_line_length().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.max_line_length, None);
     }
@@ -805,7 +799,7 @@ mod tests {
         let config = mock_config();
         let expected = false;
         config.save_use_dependabot(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_dependabot, Some(expected));
     }
@@ -815,7 +809,7 @@ mod tests {
         let config = mock_config();
         config.save_use_dependabot(false).unwrap();
         config.reset_use_dependabot().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_dependabot, None);
     }
@@ -825,7 +819,7 @@ mod tests {
         let config = mock_config();
         let expected = DependabotSchedule::Weekly;
         config.save_dependabot_schedule(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_schedule, Some(expected));
     }
@@ -837,7 +831,7 @@ mod tests {
             .save_dependabot_schedule(DependabotSchedule::Weekly)
             .unwrap();
         config.reset_dependabot_schedule().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_schedule, None);
     }
@@ -847,7 +841,7 @@ mod tests {
         let config = mock_config();
         let expected = Day::Monday;
         config.save_dependabot_day(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_day, Some(expected));
     }
@@ -857,7 +851,7 @@ mod tests {
         let config = mock_config();
         config.save_dependabot_day(Day::Tuesday).unwrap();
         config.reset_dependabot_day().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_day, None);
     }
@@ -867,7 +861,7 @@ mod tests {
         let config = mock_config();
         let expected = false;
         config.save_use_continuous_deployment(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_continuous_deployment, Some(expected));
     }
@@ -877,7 +871,7 @@ mod tests {
         let config = mock_config();
         config.save_use_continuous_deployment(false).unwrap();
         config.reset_use_continuous_deployment().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_continuous_deployment, None);
     }
@@ -887,7 +881,7 @@ mod tests {
         let config = mock_config();
         let expected = false;
         config.save_use_release_drafter(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_release_drafter, Some(expected));
     }
@@ -897,7 +891,7 @@ mod tests {
         let config = mock_config();
         config.save_use_release_drafter(false).unwrap();
         config.reset_use_release_drafter().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_release_drafter, None);
     }
@@ -907,7 +901,7 @@ mod tests {
         let config = mock_config();
         let expected = false;
         config.save_use_multi_os_ci(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_multi_os_ci, Some(expected));
     }
@@ -917,7 +911,7 @@ mod tests {
         let config = mock_config();
         config.save_use_multi_os_ci(false).unwrap();
         config.reset_use_multi_os_ci().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.use_multi_os_ci, None);
     }
@@ -927,7 +921,7 @@ mod tests {
         let config = mock_config();
         let expected = true;
         config.save_include_docs(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.include_docs, Some(expected));
     }
@@ -937,7 +931,7 @@ mod tests {
         let config = mock_config();
         config.save_include_docs(true).unwrap();
         config.reset_include_docs().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.include_docs, None);
     }
@@ -948,7 +942,7 @@ mod tests {
         let config = mock_config();
         let expected = true;
         config.save_is_fastapi_project(expected).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.is_fastapi_project, Some(expected));
     }
@@ -959,7 +953,7 @@ mod tests {
         let config = mock_config();
         config.save_is_fastapi_project(true).unwrap();
         config.reset_is_fastapi_project().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.is_fastapi_project, None);
     }
@@ -970,7 +964,7 @@ mod tests {
         let config = mock_config();
         let expected = Database::Postgresql;
         config.save_database(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.database, Some(expected));
     }
@@ -981,7 +975,7 @@ mod tests {
         let config = mock_config();
         config.save_database(Database::Postgresql).unwrap();
         config.reset_database().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.database, None);
     }
@@ -992,7 +986,7 @@ mod tests {
         let config = mock_config();
         let expected = DatabaseManager::AsyncPg;
         config.save_database_manager(expected.clone()).unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.database_manager, Some(expected));
     }
@@ -1005,7 +999,7 @@ mod tests {
             .save_database_manager(DatabaseManager::SqlAlchemy)
             .unwrap();
         config.reset_database_manager().unwrap();
-        let result = config.load_config();
+        let result = config.load_config().unwrap();
 
         assert_eq!(result.database_manager, None);
     } */
