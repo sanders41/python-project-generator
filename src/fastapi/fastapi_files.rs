@@ -89,14 +89,14 @@ pub fn generate_fastapi(project_info: &ProjectInfo) -> Result<()> {
 }
 
 fn create_example_env_file(project_info: &ProjectInfo) -> String {
-    let mut info = r#"SECRET_KEY=someKey
+    let mut info = r#"SECRET_KEY=changethis
 FIRST_SUPERUSER_EMAIL=some@email.com
 FIRST_SUPERUSER_PASSWORD=changethis
 FIRST_SUPERUSER_NAME="Wade Watts"
 POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5432
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=some_password
+POSTGRES_PASSWORD=changethis
 POSTGRES_DB=changethis
 VALKEY_HOST=127.0.0.1
 VALKEY_PASSWORD=test_password
@@ -413,4 +413,54 @@ fn save_init_file(path: &Path) -> Result<()> {
     File::create(file_path)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project_info::{
+        DatabaseManager, LicenseType, ProjectInfo, ProjectManager, Pyo3PythonManager, TypeChecker,
+    };
+
+    fn project_info_dummy() -> ProjectInfo {
+        ProjectInfo {
+            project_name: "My project".to_string(),
+            project_slug: "my-project".to_string(),
+            source_dir: "my_project".to_string(),
+            project_description: "This is a test".to_string(),
+            creator: "Arthur Dent".to_string(),
+            creator_email: "authur@heartofgold.com".to_string(),
+            license: LicenseType::Mit,
+            copyright_year: Some("2023".to_string()),
+            version: "0.1.0".to_string(),
+            python_version: "3.11".to_string(),
+            min_python_version: "3.11".to_string(),
+            project_manager: ProjectManager::Uv,
+            pyo3_python_manager: Some(Pyo3PythonManager::Uv),
+            type_checker: TypeChecker::Mypy,
+            is_application: true,
+            is_async_project: false,
+            github_actions_python_test_versions: vec!["3.11".to_string()],
+            max_line_length: 100,
+            use_dependabot: true,
+            dependabot_schedule: None,
+            dependabot_day: None,
+            use_continuous_deployment: true,
+            use_release_drafter: true,
+            use_multi_os_ci: true,
+            include_docs: false,
+            docs_info: None,
+            project_root_dir: None,
+            is_fastapi_project: true,
+            database_manager: Some(DatabaseManager::AsyncPg),
+        }
+    }
+
+    #[test]
+    fn test_create_example_env_file_uses_guarded_secret_defaults() {
+        let content = create_example_env_file(&project_info_dummy());
+
+        assert!(content.contains("SECRET_KEY=changethis\n"));
+        assert!(content.contains("POSTGRES_PASSWORD=changethis\n"));
+    }
 }
