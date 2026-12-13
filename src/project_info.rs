@@ -172,10 +172,8 @@ impl Prompt {
             print!("{}: ", self.prompt_text);
         }
 
-        std::io::stdout().flush().unwrap();
-        std::io::stdin()
-            .read_line(&mut input)
-            .expect("Error: Could not read a line");
+        std::io::stdout().flush()?;
+        std::io::stdin().read_line(&mut input)?;
 
         if input.trim() == "" {
             if let Some(d) = &self.default {

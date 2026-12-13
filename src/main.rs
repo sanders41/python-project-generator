@@ -17,7 +17,7 @@ mod utils;
 
 use std::{fs::remove_dir_all, process::exit, time::Duration};
 
-use anyhow::{Error, Result};
+use anyhow::{anyhow, bail, Error, Result};
 use clap::Parser;
 use cli::ApplicationOrLib;
 use colored::*;
@@ -37,12 +37,24 @@ use crate::fastapi::{
     fastapi_files::generate_fastapi, fastapi_installer::install_fastapi_dependencies,
 };
 
+fn git_init(project_info: &ProjectInfo) -> Result<()> {
+    let output = std::process::Command::new("git")
+        .arg("init")
+        .current_dir(project_info.base_dir())
+        .output()
+        .map_err(|e| anyhow!("Failed to run git: {e}"))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        bail!("Failed to initialize git: {stderr}");
+    }
+
+    Ok(())
+}
+
 fn create(project_info: &ProjectInfo) -> Result<()> {
     generate_project(project_info)?;
-    std::process::Command::new("git")
-        .args(["init", &project_info.project_slug])
-        .output()
-        .expect("Failed to initialize git");
+    git_init(project_info)?;
 
     if matches!(project_info.project_manager, ProjectManager::Maturin) {
         cargo_add_pyo3(project_info)?;
@@ -480,17 +492,40 @@ fn main() {
 mod tests {
     use super::project_info::{LicenseType, ProjectManager, TypeChecker};
     use super::*;
-    use std::fs::create_dir_all;
+    use std::{fs::create_dir_all, path::PathBuf};
     use tmp_path::tmp_path;
 
     #[test]
     #[tmp_path]
+    fn test_git_init() {
+        let project_info = project_info_dummy(tmp_path);
+        create_dir_all(project_info.base_dir()).unwrap();
+        git_init(&project_info).unwrap();
+        assert!(project_info.base_dir().join(".git").is_dir());
+    }
+
+    #[test]
+    #[tmp_path]
+    fn test_git_init_missing_dir_errors() {
+        let project_info = project_info_dummy(tmp_path);
+        assert!(git_init(&project_info).is_err());
+    }
+
+    #[test]
+    #[tmp_path]
     fn test_delete_slug() {
-        let project_slug = "test-project";
-        let slug_dir = tmp_path.join(project_slug);
-        let project_info = ProjectInfo {
+        let project_info = project_info_dummy(tmp_path);
+        let slug_dir = project_info.base_dir();
+        create_dir_all(&slug_dir).unwrap();
+        assert!(slug_dir.exists());
+        delete_slug(&project_info).unwrap();
+        assert!(!slug_dir.exists());
+    }
+
+    fn project_info_dummy(project_root_dir: PathBuf) -> ProjectInfo {
+        ProjectInfo {
             project_name: "My project".to_string(),
-            project_slug: project_slug.to_string(),
+            project_slug: "test-project".to_string(),
             source_dir: "my_project".to_string(),
             project_description: "This is a test".to_string(),
             creator: "Arthur Dent".to_string(),
@@ -521,17 +556,13 @@ mod tests {
             use_multi_os_ci: true,
             include_docs: false,
             docs_info: None,
-            project_root_dir: Some(tmp_path),
+            project_root_dir: Some(project_root_dir),
 
             #[cfg(feature = "fastapi")]
             is_fastapi_project: false,
 
             #[cfg(feature = "fastapi")]
             database_manager: None,
-        };
-        create_dir_all(&slug_dir).unwrap();
-        assert!(slug_dir.exists());
-        delete_slug(&project_info).unwrap();
-        assert!(!slug_dir.exists());
+        }
     }
 }
