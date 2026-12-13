@@ -173,6 +173,9 @@ impl Config {
     }
 
     pub fn save_python_version(&self, value: String) -> Result<()> {
+        if !is_valid_python_version(&value) {
+            bail!("{value} is not a valid Python Version");
+        }
         self.handle_save_config(|config| &mut config.python_version, Some(value))?;
         Ok(())
     }
@@ -183,6 +186,9 @@ impl Config {
     }
 
     pub fn save_min_python_version(&self, value: String) -> Result<()> {
+        if !is_valid_python_version(&value) {
+            bail!("{value} is not a valid Python Version");
+        }
         self.handle_save_config(|config| &mut config.min_python_version, Some(value))?;
         Ok(())
     }
@@ -257,13 +263,13 @@ impl Config {
 
         if let Some(v) = value {
             let versions = v
-                .replace(' ', "")
+                .replace([' ', '"'], "")
                 .split(',')
                 .map(|s| s.to_string())
                 .collect::<Vec<String>>();
 
             for version in &versions {
-                if !is_valid_python_version(&version.replace('"', "")) {
+                if !is_valid_python_version(version) {
                     bail!(format!("{} is not a valid Python Version", version));
                 }
             }
@@ -637,6 +643,14 @@ mod tests {
     }
 
     #[test]
+    fn test_save_python_version_invalid() {
+        let config = mock_config();
+
+        assert!(config.save_python_version("3.x".to_string()).is_err());
+        assert_eq!(config.load_config().unwrap().python_version, None);
+    }
+
+    #[test]
     fn test_reset_python_version() {
         let config = mock_config();
         config.save_python_version("3.12".to_string()).unwrap();
@@ -654,6 +668,14 @@ mod tests {
         let result = config.load_config().unwrap();
 
         assert_eq!(result.min_python_version, Some(expected));
+    }
+
+    #[test]
+    fn test_save_min_python_version_invalid() {
+        let config = mock_config();
+
+        assert!(config.save_min_python_version("3".to_string()).is_err());
+        assert_eq!(config.load_config().unwrap().min_python_version, None);
     }
 
     #[test]
@@ -756,6 +778,18 @@ mod tests {
         let expected = vec!["3.11".to_string(), "3.12".to_string()];
         config
             .save_github_actions_python_test_versions("3.11, 3.12".to_string())
+            .unwrap();
+        let result = config.load_config().unwrap();
+
+        assert_eq!(result.github_actions_python_test_versions, Some(expected));
+    }
+
+    #[test]
+    fn test_save_github_actions_python_test_versions_strips_quotes() {
+        let config = mock_config();
+        let expected = vec!["3.11".to_string(), "3.12".to_string()];
+        config
+            .save_github_actions_python_test_versions(r#""3.11", "3.12""#.to_string())
             .unwrap();
         let result = config.load_config().unwrap();
 
