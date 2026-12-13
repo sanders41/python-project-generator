@@ -1321,6 +1321,18 @@ mod tests {
         }
     }
 
+    #[test]
+    fn test_generate_project_hyphenated_source_dir() {
+        let mut project_info = project_info_dummy();
+        project_info.source_dir = "my-project".to_string();
+        generate_project(&project_info).unwrap();
+
+        let src = project_info.base_dir().join("my_project");
+        assert!(src.join("py.typed").is_file());
+        assert!(src.join("__init__.py").is_file());
+        assert!(src.join("main.py").is_file());
+    }
+
     fn docs_info_dummy() -> DocsInfo {
         DocsInfo {
             site_name: "Test Repo".to_string(),

@@ -251,7 +251,7 @@ impl ProjectInfo {
 
     pub fn source_dir_path(&self) -> PathBuf {
         let base = self.base_dir();
-        base.join(&self.source_dir)
+        base.join(self.module_name())
     }
 }
 
@@ -578,7 +578,8 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         "Source Directory".to_string(),
         Some(source_dir_default),
         use_defaults,
-    )?;
+    )?
+    .replace([' ', '-'], "_");
     let project_description = string_prompt("Project Description".to_string(), None)?;
     let creator = default_or_prompt_string("Creator".to_string(), config.creator, use_defaults)?;
     let creator_email = default_or_prompt_string(
