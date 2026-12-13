@@ -24,7 +24,7 @@ use colored::*;
 use indicatif::{ProgressBar, ProgressStyle};
 
 use crate::{
-    cli::{Args, BooleanChoice, Command, Param},
+    cli::{Args, Command, Param},
     config::Config,
     dev_dependency_installer::{install_dev_dependencies, install_prek_hooks, update_prek_hooks},
     project_generator::generate_project,
@@ -130,361 +130,71 @@ fn main() {
                 }
             };
         }
-        Command::Config(config) => match config.param {
-            Param::Creator { value } => {
-                if let Err(e) = Config::default().save_creator(value) {
-                    print_error(e);
-                    exit(1);
+        Command::Config(config) => {
+            let c = Config::default();
+            let result = match config.param {
+                Param::Creator { value } => c.save_creator(value),
+                Param::ResetCreator => c.reset_creator(),
+                Param::CreatorEmail { value } => c.save_creator_email(value),
+                Param::ResetCreatorEmail => c.reset_creator_email(),
+                Param::License { value } => c.save_license(value),
+                Param::ResetLicense => c.reset_license(),
+                Param::PythonVersion { value } => c.save_python_version(value),
+                Param::ResetPythonVersion => c.reset_python_version(),
+                Param::MinPythonVersion { value } => c.save_min_python_version(value),
+                Param::ResetMinPythonVersion => c.reset_min_python_version(),
+                Param::ProjectManager { value } => c.save_project_manager(value),
+                Param::ResetProjectManager => c.reset_project_manager(),
+                Param::Pyo3PythonManager { value } => c.save_pyo3_python_manager(value),
+                Param::ResetPyo3PythonManager => c.reset_pyo3_python_manager(),
+                Param::TypeChecker { value } => c.save_type_checker(value),
+                Param::ResetTypeChecker => c.reset_type_checker(),
+                Param::ApplicationOrLibrary { value } => {
+                    c.save_is_application(matches!(value, ApplicationOrLib::Application))
                 }
-            }
-            Param::ResetCreator => {
-                if let Err(e) = Config::default().reset_creator() {
-                    print_error(e);
-                    exit(1);
+                Param::ResetApplicationOrLibrary => c.reset_is_application(),
+                Param::IsAsyncProject { value } => c.save_is_async_project(value.into()),
+                Param::ResetIsAsyncProject => c.reset_is_async_project(),
+                Param::GithubActionPythonTestVersions { value } => {
+                    c.save_github_actions_python_test_versions(value)
                 }
-            }
-            Param::CreatorEmail { value } => {
-                if let Err(e) = Config::default().save_creator_email(value) {
-                    print_error(e);
-                    exit(1);
+                Param::ResetGithubActionPythonTestVersions => {
+                    c.reset_github_actions_python_test_versions()
                 }
-            }
-            Param::ResetCreatorEmail => {
-                if let Err(e) = Config::default().reset_creator_email() {
-                    print_error(e);
-                    exit(1);
+                Param::MaxLineLength { value } => c.save_max_line_length(value),
+                Param::ResetMaxLineLength => c.reset_max_line_length(),
+                Param::UseDependabot { value } => c.save_use_dependabot(value.into()),
+                Param::ResetUseDependabot => c.reset_use_dependabot(),
+                Param::DependabotSchedule { value } => c.save_dependabot_schedule(value),
+                Param::ResetDependabotSchedule => c.reset_dependabot_schedule(),
+                Param::DependabotDay { value } => c.save_dependabot_day(value),
+                Param::ResetDependabotDay => c.reset_dependabot_day(),
+                Param::UseContinuousDeployment { value } => {
+                    c.save_use_continuous_deployment(value.into())
                 }
-            }
-            Param::License { value } => {
-                if let Err(e) = Config::default().save_license(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetLicense => {
-                if let Err(e) = Config::default().reset_license() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::PythonVersion { value } => {
-                if let Err(e) = Config::default().save_python_version(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetPythonVersion => {
-                if let Err(e) = Config::default().reset_python_version() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::MinPythonVersion { value } => {
-                if let Err(e) = Config::default().save_min_python_version(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetMinPythonVersion => {
-                if let Err(e) = Config::default().reset_min_python_version() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ProjectManager { value } => {
-                if let Err(e) = Config::default().save_project_manager(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetProjectManager => {
-                if let Err(e) = Config::default().reset_project_manager() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::Pyo3PythonManager { value } => {
-                if let Err(e) = Config::default().save_pyo3_python_manager(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetPyo3PythonManager => {
-                if let Err(e) = Config::default().reset_pyo3_python_manager() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::TypeChecker { value } => {
-                if let Err(e) = Config::default().save_type_checker(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetTypeChecker => {
-                if let Err(e) = Config::default().reset_type_checker() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ApplicationOrLibrary { value } => match value {
-                ApplicationOrLib::Application => {
-                    if let Err(e) = Config::default().save_is_application(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                ApplicationOrLib::Lib => {
-                    if let Err(e) = Config::default().save_is_application(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetApplicationOrLibrary => {
-                if let Err(e) = Config::default().reset_is_application() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::IsAsyncProject { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_is_async_project(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_is_async_project(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetIsAsyncProject => {
-                if let Err(e) = Config::default().reset_is_async_project() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::GithubActionPythonTestVersions { value } => {
-                if let Err(e) = Config::default().save_github_actions_python_test_versions(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetGithubActionPythonTestVersions => {
-                if let Err(e) = Config::default().reset_github_actions_python_test_versions() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::MaxLineLength { value } => {
-                if let Err(e) = Config::default().save_max_line_length(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetMaxLineLength => {
-                if let Err(e) = Config::default().reset_max_line_length() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::UseDependabot { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_use_dependabot(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_use_dependabot(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetUseDependabot => {
-                if let Err(e) = Config::default().reset_use_dependabot() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::DependabotSchedule { value } => {
-                if let Err(e) = Config::default().save_dependabot_schedule(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetDependabotSchedule => {
-                if let Err(e) = Config::default().reset_dependabot_schedule() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::DependabotDay { value } => {
-                if let Err(e) = Config::default().save_dependabot_day(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::ResetDependabotDay => {
-                if let Err(e) = Config::default().reset_dependabot_day() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::UseContinuousDeployment { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_use_continuous_deployment(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_use_continuous_deployment(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetUseContinuousDeployment => {
-                if let Err(e) = Config::default().reset_use_continuous_deployment() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::UseReleaseDrafter { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_use_release_drafter(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_use_release_drafter(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetUseReleaseDrafter => {
-                if let Err(e) = Config::default().reset_use_release_drafter() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::UseMultiOsCi { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_use_multi_os_ci(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_use_multi_os_ci(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetUseMultiOsCi => {
-                if let Err(e) = Config::default().reset_use_multi_os_ci() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-            Param::IncludeDocs { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_include_docs(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_include_docs(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
-            Param::ResetIncludeDocs => {
-                if let Err(e) = Config::default().reset_include_docs() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
+                Param::ResetUseContinuousDeployment => c.reset_use_continuous_deployment(),
+                Param::UseReleaseDrafter { value } => c.save_use_release_drafter(value.into()),
+                Param::ResetUseReleaseDrafter => c.reset_use_release_drafter(),
+                Param::UseMultiOsCi { value } => c.save_use_multi_os_ci(value.into()),
+                Param::ResetUseMultiOsCi => c.reset_use_multi_os_ci(),
+                Param::IncludeDocs { value } => c.save_include_docs(value.into()),
+                Param::ResetIncludeDocs => c.reset_include_docs(),
 
-            #[cfg(feature = "fastapi")]
-            Param::IsFastapiProject { value } => match value {
-                BooleanChoice::True => {
-                    if let Err(e) = Config::default().save_is_fastapi_project(true) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-                BooleanChoice::False => {
-                    if let Err(e) = Config::default().save_is_fastapi_project(false) {
-                        print_error(e);
-                        exit(1);
-                    }
-                }
-            },
+                #[cfg(feature = "fastapi")]
+                Param::IsFastapiProject { value } => c.save_is_fastapi_project(value.into()),
 
-            #[cfg(feature = "fastapi")]
-            Param::ResetIsFastapiProject => {
-                if let Err(e) = Config::default().reset_is_fastapi_project() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
+                #[cfg(feature = "fastapi")]
+                Param::ResetIsFastapiProject => c.reset_is_fastapi_project(),
 
-            /* #[cfg(feature = "fastapi")]
-            Param::Database { value } => {
-                if let Err(e) = Config::default().save_database(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
+                Param::Reset => Config::reset(),
+                Param::Show => c.show(),
+            };
 
-            #[cfg(feature = "fastapi")]
-            Param::ResetDatabase => {
-                if let Err(e) = Config::default().reset_database() {
-                    print_error(e);
-                    exit(1);
-                }
+            if let Err(e) = result {
+                print_error(e);
+                exit(1);
             }
-
-            #[cfg(feature = "fastapi")]
-            Param::DatabaseManager { value } => {
-                if let Err(e) = Config::default().save_database_manager(value) {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-
-            #[cfg(feature = "fastapi")]
-            Param::ResetDatabaseManager => {
-                if let Err(e) = Config::default().reset_database_manager() {
-                    print_error(e);
-                    exit(1);
-                }
-            } */
-            Param::Reset => {
-                if Config::reset().is_err() {
-                    let message = "Error resetting config.";
-                    eprintln!("{}", message.red());
-                    exit(1);
-                }
-            }
-            Param::Show => {
-                if let Err(e) = Config::default().show() {
-                    print_error(e);
-                    exit(1);
-                }
-            }
-        },
+        }
     }
 }
 
