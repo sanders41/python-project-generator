@@ -587,6 +587,8 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         python_min_version_prompt(min_python_version_default)?
     };
 
+    check_min_python_version(&min_python_version, &python_version)?;
+
     let github_actions_python_test_version_default = match config
         .github_actions_python_test_versions
     {
@@ -765,18 +767,29 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
     })
 }
 
+fn python_minor_version(version: &str) -> Result<i32> {
+    match version.split('.').nth(1) {
+        Some(v) => Ok(v.parse::<i32>()?),
+        None => bail!("{version} is not a valid Python version"),
+    }
+}
+
+fn check_min_python_version(min_python_version: &str, python_version: &str) -> Result<()> {
+    if python_minor_version(min_python_version)? > python_minor_version(python_version)? {
+        bail!(
+            "Minimum Python version {min_python_version} is higher than Python version {python_version}"
+        );
+    }
+
+    Ok(())
+}
+
 fn default_github_actions_python_test_versions(
     min_python_version: &str,
     python_version: &str,
 ) -> Result<Vec<String>> {
-    let minor = |version: &str| -> Result<i32> {
-        match version.split('.').nth(1) {
-            Some(v) => Ok(v.parse::<i32>()?),
-            None => bail!("{version} is not a valid Python version"),
-        }
-    };
-    let min = minor(min_python_version)?;
-    let max = minor(python_version)?.max(min);
+    let min = python_minor_version(min_python_version)?;
+    let max = python_minor_version(python_version)?;
 
     Ok((min..=max).map(|i| format!("3.{i}")).collect())
 }
@@ -884,6 +897,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_check_min_python_version() {
+        assert!(check_min_python_version("3.11", "3.15").is_ok());
+        assert!(check_min_python_version("3.12", "3.12.1").is_ok());
+        assert!(check_min_python_version("3.13", "3.12").is_err());
+    }
+
+    #[test]
     fn test_default_github_actions_python_test_versions() {
         assert_eq!(
             default_github_actions_python_test_versions("3.11", "3.15").unwrap(),
@@ -892,10 +912,6 @@ mod tests {
         assert_eq!(
             default_github_actions_python_test_versions("3.12", "3.15").unwrap(),
             vec!["3.12", "3.13", "3.14", "3.15"]
-        );
-        assert_eq!(
-            default_github_actions_python_test_versions("3.13", "3.12").unwrap(),
-            vec!["3.13"]
         );
         assert!(default_github_actions_python_test_versions("3", "3.15").is_err());
     }
