@@ -275,6 +275,9 @@ impl Config {
     }
 
     pub fn save_max_line_length(&self, value: u8) -> Result<()> {
+        if value == 0 {
+            bail!("0 is not a valid line length");
+        }
         self.handle_save_config(|config| &mut config.max_line_length, Some(value))?;
         Ok(())
     }
@@ -779,6 +782,14 @@ mod tests {
         let result = config.load_config().unwrap();
 
         assert_eq!(result.max_line_length, Some(expected));
+    }
+
+    #[test]
+    fn test_save_max_line_length_zero() {
+        let config = mock_config();
+
+        assert!(config.save_max_line_length(0).is_err());
+        assert_eq!(config.load_config().unwrap().max_line_length, None);
     }
 
     #[test]

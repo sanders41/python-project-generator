@@ -842,7 +842,7 @@ fn max_line_length_prompt(default: Option<u8>) -> Result<u8> {
     let input = prompt.show_prompt()?;
 
     let max_line_length: u8 = match input.parse::<u8>() {
-        Ok(m) => m,
+        Ok(m) if m > 0 => m,
         _ => {
             bail!(format!("{} is not a valid line length", input));
         }
