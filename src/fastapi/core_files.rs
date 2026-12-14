@@ -1,6 +1,8 @@
 use anyhow::Result;
 
-use crate::{file_manager::save_file_with_content, project_info::ProjectInfo};
+use crate::{
+    file_manager::save_file_with_content, project_generator::toml_escape, project_info::ProjectInfo,
+};
 
 fn create_cache_file(project_info: &ProjectInfo) -> String {
     let module = &project_info.module_name();
@@ -53,8 +55,8 @@ pub fn save_cache_file(project_info: &ProjectInfo) -> Result<()> {
     Ok(())
 }
 
-fn create_config_file(project_info: &ProjectInfo) -> String {
-    let project_name = &project_info.project_name;
+fn create_config_file(project_name: &str) -> String {
+    let project_name = toml_escape(project_name);
 
     format!(
         r#"from __future__ import annotations
@@ -156,7 +158,7 @@ settings = Settings()  # type: ignore
 pub fn save_config_file(project_info: &ProjectInfo) -> Result<()> {
     let base = project_info.source_dir_path();
     let file_path = base.join("core/config.py");
-    let file_content = create_config_file(project_info);
+    let file_content = create_config_file(&project_info.project_name);
 
     save_file_with_content(&file_path, &file_content)?;
 
@@ -368,4 +370,16 @@ pub fn save_security_file(project_info: &ProjectInfo) -> Result<()> {
     save_file_with_content(&file_path, &file_content)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_create_config_file_escapes_title() {
+        let content = create_config_file(r#"The "Best" API"#);
+
+        assert!(content.contains(r#"TITLE: str = "The \"Best\" API""#));
+    }
 }
