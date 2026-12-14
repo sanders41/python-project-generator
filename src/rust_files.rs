@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{bail, Result};
 
 use crate::{
     file_manager::save_file_with_content,
@@ -49,8 +49,6 @@ pub fn save_cargo_toml_file(project_info: &ProjectInfo) -> Result<()> {
 }
 
 pub fn cargo_add_pyo3(project_info: &ProjectInfo) -> Result<()> {
-    use anyhow::bail;
-
     let output = std::process::Command::new("cargo")
         .args(["add", "pyo3", "--features", "extension-module"])
         .current_dir(project_info.base_dir())

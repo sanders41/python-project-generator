@@ -2,7 +2,7 @@ use anyhow::{bail, Result};
 
 use crate::{
     dev_dependency_installer::ensure_venv_python,
-    project_info::{ProjectInfo, ProjectManager},
+    project_info::{ProjectInfo, ProjectManager, Pyo3PythonManager},
 };
 
 const FASTAPI_BASE_DEPENDENCIES: &[&str] = &[
@@ -108,8 +108,6 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
 }
 
 fn maturin_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
-    use crate::project_info::Pyo3PythonManager;
-
     if let Some(pyo3_python_manager) = &project_info.pyo3_python_manager {
         match pyo3_python_manager {
             Pyo3PythonManager::Uv => uv_fastapi_dependency_installer(project_info),
