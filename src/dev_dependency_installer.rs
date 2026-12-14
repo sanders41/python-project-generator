@@ -42,10 +42,11 @@ pub fn ensure_venv_python(project_info: &ProjectInfo) -> Result<PathBuf> {
     let base_dir = project_info.base_dir().canonicalize()?;
     let venv_path = base_dir.join(".venv");
     if !venv_path.exists() {
-        let venv_output = std::process::Command::new("python")
-            .args(["-m", "venv", ".venv"])
-            .current_dir(&base_dir)
-            .output()?;
+        let venv_output =
+            std::process::Command::new(if cfg!(windows) { "python" } else { "python3" })
+                .args(["-m", "venv", ".venv"])
+                .current_dir(&base_dir)
+                .output()?;
 
         if !venv_output.status.success() {
             let stderr = String::from_utf8_lossy(&venv_output.stderr);
