@@ -832,24 +832,16 @@ pub fn save_ci_testing_linux_only_file(project_info: &ProjectInfo) -> Result<()>
             if let Some(pyo3_python_manager) = &project_info.pyo3_python_manager {
                 #[cfg(feature = "fastapi")]
                 if project_info.is_fastapi_project {
-                    create_ci_testing_fastapi_file_pyo3(
+                    let content = create_ci_testing_fastapi_file_pyo3(
                         &project_info.source_dir,
                         &project_info.min_python_version,
                         &project_info.github_actions_python_test_versions,
                         pyo3_python_manager,
                         &project_info.type_checker,
-                    )
-                } else {
-                    create_ci_testing_linux_only_file_pyo3(
-                        &project_info.source_dir,
-                        &project_info.min_python_version,
-                        &project_info.github_actions_python_test_versions,
-                        pyo3_python_manager,
-                        &project_info.type_checker,
-                    )
+                    );
+                    return save_file_with_content(&file_path, &content);
                 }
 
-                #[cfg(not(feature = "fastapi"))]
                 create_ci_testing_linux_only_file_pyo3(
                     &project_info.source_dir,
                     &project_info.min_python_version,
@@ -864,22 +856,15 @@ pub fn save_ci_testing_linux_only_file(project_info: &ProjectInfo) -> Result<()>
         ProjectManager::Setuptools => {
             #[cfg(feature = "fastapi")]
             if project_info.is_fastapi_project {
-                create_setuptools_ci_testing_fastapi_file(
+                let content = create_setuptools_ci_testing_fastapi_file(
                     &project_info.source_dir,
                     &project_info.min_python_version,
                     &project_info.github_actions_python_test_versions,
                     &project_info.type_checker,
-                )
-            } else {
-                create_setuptools_ci_testing_linux_only_file(
-                    &project_info.source_dir,
-                    &project_info.min_python_version,
-                    &project_info.github_actions_python_test_versions,
-                    &project_info.type_checker,
-                )
+                );
+                return save_file_with_content(&file_path, &content);
             }
 
-            #[cfg(not(feature = "fastapi"))]
             create_setuptools_ci_testing_linux_only_file(
                 &project_info.source_dir,
                 &project_info.min_python_version,
@@ -890,22 +875,15 @@ pub fn save_ci_testing_linux_only_file(project_info: &ProjectInfo) -> Result<()>
         ProjectManager::Uv => {
             #[cfg(feature = "fastapi")]
             if project_info.is_fastapi_project {
-                create_uv_ci_testing_fastapi_file(
+                let content = create_uv_ci_testing_fastapi_file(
                     &project_info.source_dir,
                     &project_info.min_python_version,
                     &project_info.github_actions_python_test_versions,
                     &project_info.type_checker,
-                )
-            } else {
-                create_uv_ci_testing_linux_only_file(
-                    &project_info.source_dir,
-                    &project_info.min_python_version,
-                    &project_info.github_actions_python_test_versions,
-                    &project_info.type_checker,
-                )
+                );
+                return save_file_with_content(&file_path, &content);
             }
 
-            #[cfg(not(feature = "fastapi"))]
             create_uv_ci_testing_linux_only_file(
                 &project_info.source_dir,
                 &project_info.min_python_version,

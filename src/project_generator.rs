@@ -1192,18 +1192,13 @@ pub fn generate_project(project_info: &ProjectInfo) -> Result<()> {
         _ => (),
     }
 
-    #[cfg(feature = "fastapi")]
     if project_info.use_continuous_deployment {
-        if project_info.is_fastapi_project {
+        if project_info.is_fastapi() {
+            #[cfg(feature = "fastapi")]
             save_deploy_files(project_info).context("Error creating deploy files")?;
         } else {
             save_pypi_publish_file(project_info).context("Error creating PyPI publish file")?;
         }
-    }
-
-    #[cfg(not(feature = "fastapi"))]
-    if project_info.use_continuous_deployment {
-        save_pypi_publish_file(project_info).context("Error creating PyPI publish file")?;
     }
 
     if project_info.include_docs {
