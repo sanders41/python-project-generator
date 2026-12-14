@@ -60,13 +60,17 @@ fn create(project_info: &ProjectInfo) -> Result<()> {
         cargo_add_pyo3(project_info)?;
     }
 
+    #[cfg(feature = "fastapi")]
+    if project_info.is_fastapi_project {
+        install_fastapi_dependencies(project_info)?;
+    }
+
     install_dev_dependencies(project_info)?;
     update_prek_hooks(project_info)?;
     install_prek_hooks(project_info)?;
 
     #[cfg(feature = "fastapi")]
     if project_info.is_fastapi_project {
-        install_fastapi_dependencies(project_info)?;
         generate_fastapi(project_info)?;
     }
 
