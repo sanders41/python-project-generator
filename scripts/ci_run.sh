@@ -94,7 +94,7 @@ $use_multi_os_ci
 EOF
 fi
 
-if [ ! -d $project_slug ]; then
+if [ ! -d "${project_slug:-my-project}" ]; then
   echo "Directory not created"
   exit 1
 fi

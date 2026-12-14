@@ -160,7 +160,7 @@ EOF
   fi
 fi
 
-if [ ! -d $project_slug ]; then
+if [ ! -d "${project_slug:-my-project}" ]; then
   echo "Directory not created"
   exit 1
 fi
