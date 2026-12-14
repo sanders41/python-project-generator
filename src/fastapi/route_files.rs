@@ -430,6 +430,7 @@ async def create_user(
     """Create a new user."""
 
     logger.debug("Creating new user")
+    user_in = user_in.model_copy(update={{"is_superuser": False}})
     try:
         user = await user_services.get_user_by_email(pool=db_pool, email=user_in.email)
     except Exception as e:  # pragma: no cover

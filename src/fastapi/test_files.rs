@@ -933,6 +933,21 @@ async def test_create_user(test_client):
     assert response.status_code == 200
 
 
+async def test_create_user_cannot_set_superuser(test_client):
+    data = {{
+        "email": random_email(),
+        "password": random_password(),
+        "fullName": random_lower_string(),
+        "isSuperuser": True,
+    }}
+    response = await test_client.post(
+        "/users/",
+        json=data,
+    )
+    assert response.status_code == 200
+    assert response.json()["isSuperuser"] is False
+
+
 async def test_create_user_existing_username(test_client, test_db, test_cache):
     username = random_email()
     password = random_password()
