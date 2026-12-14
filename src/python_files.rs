@@ -220,15 +220,7 @@ pub fn generate_python_files(project_info: &ProjectInfo) -> Result<()> {
 
     save_test_init_file(project_info).context("Error creating tests/__init__.py file")?;
 
-    #[cfg(not(feature = "fastapi"))]
-    if project_info.is_application {
-        save_main_files(project_info).context("Error creating main files")?;
-
-        save_main_test_file(project_info).context("Error creating main test file")?;
-    }
-
-    #[cfg(feature = "fastapi")]
-    if project_info.is_application && !project_info.is_fastapi_project {
+    if project_info.is_application && !project_info.is_fastapi() {
         save_main_files(project_info).context("Error creating main files")?;
 
         save_main_test_file(project_info).context("Error creating main test file")?;

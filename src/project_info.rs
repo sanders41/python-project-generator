@@ -213,6 +213,16 @@ impl ProjectInfo {
         let base = self.base_dir();
         base.join(self.module_name())
     }
+
+    #[cfg(feature = "fastapi")]
+    pub fn is_fastapi(&self) -> bool {
+        self.is_fastapi_project
+    }
+
+    #[cfg(not(feature = "fastapi"))]
+    pub fn is_fastapi(&self) -> bool {
+        false
+    }
 }
 
 /// `selected_default` is the value passed from the saved `default` values. default is used if
@@ -552,6 +562,9 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         use_defaults,
     )?;
 
+    #[cfg(not(feature = "fastapi"))]
+    let is_fastapi_project = false;
+
     let python_version_default = match config.python_version {
         Some(python) => python,
         None => "3.15".to_string(),
@@ -619,16 +632,6 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         type_checker_prompt(Some(default))?
     };
 
-    #[cfg(not(feature = "fastapi"))]
-    let is_application = default_or_prompt_bool(
-        "Application or Library\n  1 - Application\n  2 - Library\n  Choose from [1, 2]"
-            .to_string(),
-        config.is_application,
-        true,
-        use_defaults,
-    )?;
-
-    #[cfg(feature = "fastapi")]
     let is_application = if is_fastapi_project {
         true
     } else {
@@ -641,29 +644,15 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         )?
     };
 
-    let is_async_project = {
-        #[cfg(feature = "fastapi")]
-        {
-            if is_fastapi_project {
-                true
-            } else {
-                default_or_prompt_bool(
-                    "Async Project\n  1 - Yes\n  2 - No\n  Choose from [1, 2]".to_string(),
-                    config.is_async_project,
-                    false,
-                    use_defaults,
-                )?
-            }
-        }
-        #[cfg(not(feature = "fastapi"))]
-        {
-            default_or_prompt_bool(
-                "Async Project\n  1 - Yes\n  2 - No\n  Choose from [1, 2]".to_string(),
-                config.is_async_project,
-                false,
-                use_defaults,
-            )?
-        }
+    let is_async_project = if is_fastapi_project {
+        true
+    } else {
+        default_or_prompt_bool(
+            "Async Project\n  1 - Yes\n  2 - No\n  Choose from [1, 2]".to_string(),
+            config.is_async_project,
+            false,
+            use_defaults,
+        )?
     };
 
     let max_line_length = if use_defaults {
@@ -712,7 +701,6 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         use_defaults,
     )?;
 
-    #[cfg(feature = "fastapi")]
     let use_multi_os_ci = if is_fastapi_project {
         false
     } else {
@@ -724,13 +712,6 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
         )?
     };
 
-    #[cfg(not(feature = "fastapi"))]
-    let use_multi_os_ci = default_or_prompt_bool(
-        "Use Multi OS CI\n  1 - Yes\n  2 - No\n  Choose from [1, 2]".to_string(),
-        config.use_multi_os_ci,
-        true,
-        use_defaults,
-    )?;
     let include_docs = default_or_prompt_bool(
         "Include Docs\n  1 - Yes\n  2 - No\n  Choose from [1, 2]".to_string(),
         config.include_docs,
