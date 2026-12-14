@@ -137,58 +137,79 @@ fn main() {
         Command::Config(config) => {
             let c = Config::default();
             let result = match config.param {
-                Param::Creator { value } => c.save_creator(value),
-                Param::ResetCreator => c.reset_creator(),
-                Param::CreatorEmail { value } => c.save_creator_email(value),
-                Param::ResetCreatorEmail => c.reset_creator_email(),
-                Param::License { value } => c.save_license(value),
-                Param::ResetLicense => c.reset_license(),
+                Param::Creator { value } => c.set(|cfg| &mut cfg.creator, Some(value)),
+                Param::ResetCreator => c.set(|cfg| &mut cfg.creator, None),
+                Param::CreatorEmail { value } => c.set(|cfg| &mut cfg.creator_email, Some(value)),
+                Param::ResetCreatorEmail => c.set(|cfg| &mut cfg.creator_email, None),
+                Param::License { value } => c.set(|cfg| &mut cfg.license, Some(value)),
+                Param::ResetLicense => c.set(|cfg| &mut cfg.license, None),
                 Param::PythonVersion { value } => c.save_python_version(value),
-                Param::ResetPythonVersion => c.reset_python_version(),
+                Param::ResetPythonVersion => c.set(|cfg| &mut cfg.python_version, None),
                 Param::MinPythonVersion { value } => c.save_min_python_version(value),
-                Param::ResetMinPythonVersion => c.reset_min_python_version(),
-                Param::ProjectManager { value } => c.save_project_manager(value),
-                Param::ResetProjectManager => c.reset_project_manager(),
-                Param::Pyo3PythonManager { value } => c.save_pyo3_python_manager(value),
-                Param::ResetPyo3PythonManager => c.reset_pyo3_python_manager(),
-                Param::TypeChecker { value } => c.save_type_checker(value),
-                Param::ResetTypeChecker => c.reset_type_checker(),
-                Param::ApplicationOrLibrary { value } => {
-                    c.save_is_application(matches!(value, ApplicationOrLib::Application))
+                Param::ResetMinPythonVersion => c.set(|cfg| &mut cfg.min_python_version, None),
+                Param::ProjectManager { value } => {
+                    c.set(|cfg| &mut cfg.project_manager, Some(value))
                 }
-                Param::ResetApplicationOrLibrary => c.reset_is_application(),
-                Param::IsAsyncProject { value } => c.save_is_async_project(value.into()),
-                Param::ResetIsAsyncProject => c.reset_is_async_project(),
+                Param::ResetProjectManager => c.set(|cfg| &mut cfg.project_manager, None),
+                Param::Pyo3PythonManager { value } => {
+                    c.set(|cfg| &mut cfg.pyo3_python_manager, Some(value))
+                }
+                Param::ResetPyo3PythonManager => c.set(|cfg| &mut cfg.pyo3_python_manager, None),
+                Param::TypeChecker { value } => c.set(|cfg| &mut cfg.type_checker, Some(value)),
+                Param::ResetTypeChecker => c.set(|cfg| &mut cfg.type_checker, None),
+                Param::ApplicationOrLibrary { value } => c.set(
+                    |cfg| &mut cfg.is_application,
+                    Some(matches!(value, ApplicationOrLib::Application)),
+                ),
+                Param::ResetApplicationOrLibrary => c.set(|cfg| &mut cfg.is_application, None),
+                Param::IsAsyncProject { value } => {
+                    c.set(|cfg| &mut cfg.is_async_project, Some(value.into()))
+                }
+                Param::ResetIsAsyncProject => c.set(|cfg| &mut cfg.is_async_project, None),
                 Param::GithubActionPythonTestVersions { value } => {
                     c.save_github_actions_python_test_versions(value)
                 }
                 Param::ResetGithubActionPythonTestVersions => {
-                    c.reset_github_actions_python_test_versions()
+                    c.set(|cfg| &mut cfg.github_actions_python_test_versions, None)
                 }
                 Param::MaxLineLength { value } => c.save_max_line_length(value),
-                Param::ResetMaxLineLength => c.reset_max_line_length(),
-                Param::UseDependabot { value } => c.save_use_dependabot(value.into()),
-                Param::ResetUseDependabot => c.reset_use_dependabot(),
-                Param::DependabotSchedule { value } => c.save_dependabot_schedule(value),
-                Param::ResetDependabotSchedule => c.reset_dependabot_schedule(),
-                Param::DependabotDay { value } => c.save_dependabot_day(value),
-                Param::ResetDependabotDay => c.reset_dependabot_day(),
-                Param::UseContinuousDeployment { value } => {
-                    c.save_use_continuous_deployment(value.into())
+                Param::ResetMaxLineLength => c.set(|cfg| &mut cfg.max_line_length, None),
+                Param::UseDependabot { value } => {
+                    c.set(|cfg| &mut cfg.use_dependabot, Some(value.into()))
                 }
-                Param::ResetUseContinuousDeployment => c.reset_use_continuous_deployment(),
-                Param::UseReleaseDrafter { value } => c.save_use_release_drafter(value.into()),
-                Param::ResetUseReleaseDrafter => c.reset_use_release_drafter(),
-                Param::UseMultiOsCi { value } => c.save_use_multi_os_ci(value.into()),
-                Param::ResetUseMultiOsCi => c.reset_use_multi_os_ci(),
-                Param::IncludeDocs { value } => c.save_include_docs(value.into()),
-                Param::ResetIncludeDocs => c.reset_include_docs(),
+                Param::ResetUseDependabot => c.set(|cfg| &mut cfg.use_dependabot, None),
+                Param::DependabotSchedule { value } => {
+                    c.set(|cfg| &mut cfg.dependabot_schedule, Some(value))
+                }
+                Param::ResetDependabotSchedule => c.set(|cfg| &mut cfg.dependabot_schedule, None),
+                Param::DependabotDay { value } => c.set(|cfg| &mut cfg.dependabot_day, Some(value)),
+                Param::ResetDependabotDay => c.set(|cfg| &mut cfg.dependabot_day, None),
+                Param::UseContinuousDeployment { value } => {
+                    c.set(|cfg| &mut cfg.use_continuous_deployment, Some(value.into()))
+                }
+                Param::ResetUseContinuousDeployment => {
+                    c.set(|cfg| &mut cfg.use_continuous_deployment, None)
+                }
+                Param::UseReleaseDrafter { value } => {
+                    c.set(|cfg| &mut cfg.use_release_drafter, Some(value.into()))
+                }
+                Param::ResetUseReleaseDrafter => c.set(|cfg| &mut cfg.use_release_drafter, None),
+                Param::UseMultiOsCi { value } => {
+                    c.set(|cfg| &mut cfg.use_multi_os_ci, Some(value.into()))
+                }
+                Param::ResetUseMultiOsCi => c.set(|cfg| &mut cfg.use_multi_os_ci, None),
+                Param::IncludeDocs { value } => {
+                    c.set(|cfg| &mut cfg.include_docs, Some(value.into()))
+                }
+                Param::ResetIncludeDocs => c.set(|cfg| &mut cfg.include_docs, None),
 
                 #[cfg(feature = "fastapi")]
-                Param::IsFastapiProject { value } => c.save_is_fastapi_project(value.into()),
+                Param::IsFastapiProject { value } => {
+                    c.set(|cfg| &mut cfg.is_fastapi_project, Some(value.into()))
+                }
 
                 #[cfg(feature = "fastapi")]
-                Param::ResetIsFastapiProject => c.reset_is_fastapi_project(),
+                Param::ResetIsFastapiProject => c.set(|cfg| &mut cfg.is_fastapi_project, None),
 
                 Param::Reset => Config::reset(),
                 Param::Show => c.show(),
