@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use anyhow::{bail, Result};
 
 use crate::{
@@ -36,13 +38,13 @@ fn uv_dev_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
     Ok(())
 }
 
-fn setuptools_dev_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
+pub fn ensure_venv_python(project_info: &ProjectInfo) -> Result<PathBuf> {
     let base_dir = project_info.base_dir().canonicalize()?;
     let venv_path = base_dir.join(".venv");
     if !venv_path.exists() {
         let venv_output = std::process::Command::new("python")
             .args(["-m", "venv", ".venv"])
-            .current_dir(project_info.base_dir())
+            .current_dir(&base_dir)
             .output()?;
 
         if !venv_output.status.success() {
@@ -51,11 +53,15 @@ fn setuptools_dev_dependency_installer(project_info: &ProjectInfo) -> Result<()>
         }
     }
 
-    let python_bin = if cfg!(windows) {
+    Ok(if cfg!(windows) {
         venv_path.join("Scripts").join("python.exe")
     } else {
         venv_path.join("bin").join("python")
-    };
+    })
+}
+
+fn setuptools_dev_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
+    let python_bin = ensure_venv_python(project_info)?;
 
     let packages = determine_dev_packages(project_info)?;
     let package_specs: Vec<String> = packages.iter().map(format_package_with_extras).collect();
@@ -222,5 +228,60 @@ fn maturin_prek_install(project_info: &ProjectInfo) -> Result<()> {
         }
     } else {
         bail!("No Python project manager provided for PyO3 project");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project_info::{LicenseType, TypeChecker};
+    use std::fs::create_dir_all;
+    use tmp_path::tmp_path;
+
+    #[tmp_path]
+    fn project_info_dummy() -> ProjectInfo {
+        ProjectInfo {
+            project_name: "My project".to_string(),
+            project_slug: "my-project".to_string(),
+            source_dir: "my_project".to_string(),
+            project_description: "This is a test".to_string(),
+            creator: "Arthur Dent".to_string(),
+            creator_email: "authur@heartofgold.com".to_string(),
+            license: LicenseType::Mit,
+            copyright_year: Some("2023".to_string()),
+            version: "0.1.0".to_string(),
+            python_version: "3.12".to_string(),
+            min_python_version: "3.11".to_string(),
+            project_manager: ProjectManager::Setuptools,
+            pyo3_python_manager: None,
+            type_checker: TypeChecker::Mypy,
+            is_application: true,
+            is_async_project: false,
+            github_actions_python_test_versions: vec!["3.11".to_string()],
+            max_line_length: 100,
+            use_dependabot: true,
+            dependabot_schedule: None,
+            dependabot_day: None,
+            use_continuous_deployment: true,
+            use_release_drafter: true,
+            use_multi_os_ci: true,
+            include_docs: false,
+            docs_info: None,
+            project_root_dir: Some(tmp_path),
+
+            #[cfg(feature = "fastapi")]
+            is_fastapi_project: false,
+        }
+    }
+
+    #[test]
+    fn test_ensure_venv_python() {
+        let project_info = project_info_dummy();
+        create_dir_all(project_info.base_dir()).unwrap();
+
+        let python_bin = ensure_venv_python(&project_info).unwrap();
+
+        assert!(python_bin.is_absolute());
+        assert!(python_bin.is_file());
     }
 }

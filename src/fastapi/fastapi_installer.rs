@@ -1,6 +1,9 @@
 use anyhow::{bail, Result};
 
-use crate::project_info::{ProjectInfo, ProjectManager};
+use crate::{
+    dev_dependency_installer::ensure_venv_python,
+    project_info::{ProjectInfo, ProjectManager},
+};
 
 const FASTAPI_BASE_DEPENDENCIES: &[&str] = &[
     "asyncpg",
@@ -62,22 +65,11 @@ fn uv_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
 }
 
 fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
-    let venv_path = project_info.base_dir().join(".venv");
-    if !venv_path.exists() {
-        let venv_output = std::process::Command::new("python")
-            .args(["-m", "venv", ".venv"])
-            .current_dir(project_info.base_dir())
-            .output()?;
-
-        if !venv_output.status.success() {
-            let stderr = String::from_utf8_lossy(&venv_output.stderr);
-            bail!("Failed to create virtual environment: {stderr}");
-        }
-    }
+    let python_bin = ensure_venv_python(project_info)?;
 
     let mut args = vec!["-m", "pip", "install"];
     args.extend(FASTAPI_BASE_DEPENDENCIES);
-    let output = std::process::Command::new(".venv/bin/python")
+    let output = std::process::Command::new(&python_bin)
         .args(args)
         .current_dir(project_info.base_dir())
         .output()?;
@@ -87,7 +79,7 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
         bail!("Failed to install FastAPI dependencies: {stderr}");
     }
 
-    let freeze = std::process::Command::new(".venv/bin/python")
+    let freeze = std::process::Command::new(&python_bin)
         .args(["-m", "pip", "freeze"])
         .current_dir(project_info.base_dir())
         .output()?;
@@ -102,7 +94,7 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
 
     let mut dev_args = vec!["-m", "pip", "install"];
     dev_args.extend(FASTAPI_BASE_DEV_DEPENDENCIES);
-    let output = std::process::Command::new(".venv/bin/python")
+    let output = std::process::Command::new(&python_bin)
         .args(dev_args)
         .current_dir(project_info.base_dir())
         .output()?;
