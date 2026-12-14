@@ -75,11 +75,8 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
         }
     }
 
-    let dependencies = FASTAPI_BASE_DEPENDENCIES.to_vec();
-    let dev_dependencies = FASTAPI_BASE_DEV_DEPENDENCIES.to_vec();
     let mut args = vec!["-m", "pip", "install"];
-    args.extend(dependencies);
-    args.extend(dev_dependencies);
+    args.extend(FASTAPI_BASE_DEPENDENCIES);
     let output = std::process::Command::new(".venv/bin/python")
         .args(args)
         .current_dir(project_info.base_dir())
@@ -102,6 +99,18 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
 
     let requirements_path = project_info.base_dir().join("requirements.txt");
     std::fs::write(requirements_path, freeze.stdout)?;
+
+    let mut dev_args = vec!["-m", "pip", "install"];
+    dev_args.extend(FASTAPI_BASE_DEV_DEPENDENCIES);
+    let output = std::process::Command::new(".venv/bin/python")
+        .args(dev_args)
+        .current_dir(project_info.base_dir())
+        .output()?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        bail!("Failed to install FastAPI dev dependencies: {stderr}");
+    }
 
     Ok(())
 }
