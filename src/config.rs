@@ -132,232 +132,47 @@ impl Config {
         Ok(())
     }
 
-    pub fn save_creator(&self, value: String) -> Result<()> {
-        self.handle_save_config(|config| &mut config.creator, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_creator(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.creator, None)?;
-        Ok(())
-    }
-
-    pub fn save_creator_email(&self, value: String) -> Result<()> {
-        self.handle_save_config(|config| &mut config.creator_email, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_creator_email(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.creator_email, None)?;
-        Ok(())
-    }
-
-    pub fn save_license(&self, value: LicenseType) -> Result<()> {
-        self.handle_save_config(|config| &mut config.license, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_license(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.license, None)?;
-        Ok(())
-    }
-
     pub fn save_python_version(&self, value: String) -> Result<()> {
         if !is_valid_python_version(&value) {
             bail!("{value} is not a valid Python Version");
         }
-        self.handle_save_config(|config| &mut config.python_version, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_python_version(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.python_version, None)?;
-        Ok(())
+        self.set(|config| &mut config.python_version, Some(value))
     }
 
     pub fn save_min_python_version(&self, value: String) -> Result<()> {
         if !is_valid_python_version(&value) {
             bail!("{value} is not a valid Python Version");
         }
-        self.handle_save_config(|config| &mut config.min_python_version, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_min_python_version(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.min_python_version, None)?;
-        Ok(())
-    }
-
-    pub fn save_project_manager(&self, value: ProjectManager) -> Result<()> {
-        self.handle_save_config(|config| &mut config.project_manager, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_project_manager(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.project_manager, None)?;
-        Ok(())
-    }
-
-    pub fn save_pyo3_python_manager(&self, value: Pyo3PythonManager) -> Result<()> {
-        self.handle_save_config(|config| &mut config.pyo3_python_manager, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_pyo3_python_manager(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.pyo3_python_manager, None)?;
-        Ok(())
-    }
-
-    pub fn save_type_checker(&self, value: TypeChecker) -> Result<()> {
-        self.handle_save_config(|config| &mut config.type_checker, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_type_checker(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.type_checker, None)?;
-        Ok(())
-    }
-
-    pub fn save_is_async_project(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.is_async_project, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_is_async_project(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.is_async_project, None)?;
-        Ok(())
-    }
-
-    pub fn save_is_application(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.is_application, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_is_application(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.is_application, None)?;
-        Ok(())
+        self.set(|config| &mut config.min_python_version, Some(value))
     }
 
     pub fn save_github_actions_python_test_versions(&self, value: String) -> Result<()> {
-        self.handle_save_github_actions_python_test_versions(Some(value))?;
-        Ok(())
-    }
+        let versions = value
+            .replace([' ', '"'], "")
+            .split(',')
+            .map(|s| s.to_string())
+            .collect::<Vec<String>>();
 
-    pub fn reset_github_actions_python_test_versions(&self) -> Result<()> {
-        self.handle_save_github_actions_python_test_versions(None)?;
-        Ok(())
-    }
-
-    fn handle_save_github_actions_python_test_versions(&self, value: Option<String>) -> Result<()> {
-        let mut config = self.load_config()?;
-
-        if let Some(v) = value {
-            let versions = v
-                .replace([' ', '"'], "")
-                .split(',')
-                .map(|s| s.to_string())
-                .collect::<Vec<String>>();
-
-            for version in &versions {
-                if !is_valid_python_version(version) {
-                    bail!(format!("{} is not a valid Python Version", version));
-                }
+        for version in &versions {
+            if !is_valid_python_version(version) {
+                bail!(format!("{} is not a valid Python Version", version));
             }
-
-            config.github_actions_python_test_versions = Some(versions);
-        } else {
-            config.github_actions_python_test_versions = None;
         }
 
-        config.save()?;
-
-        Ok(())
+        self.set(
+            |config| &mut config.github_actions_python_test_versions,
+            Some(versions),
+        )
     }
 
     pub fn save_max_line_length(&self, value: u8) -> Result<()> {
         if value == 0 {
             bail!("0 is not a valid line length");
         }
-        self.handle_save_config(|config| &mut config.max_line_length, Some(value))?;
-        Ok(())
+        self.set(|config| &mut config.max_line_length, Some(value))
     }
 
-    pub fn reset_max_line_length(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.max_line_length, None)?;
-        Ok(())
-    }
-
-    pub fn save_use_dependabot(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_dependabot, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_use_dependabot(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_dependabot, None)?;
-        Ok(())
-    }
-
-    pub fn save_dependabot_schedule(&self, value: DependabotSchedule) -> Result<()> {
-        self.handle_save_config(|config| &mut config.dependabot_schedule, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_dependabot_schedule(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.dependabot_schedule, None)?;
-        Ok(())
-    }
-
-    pub fn save_dependabot_day(&self, value: Day) -> Result<()> {
-        self.handle_save_config(|config| &mut config.dependabot_day, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_dependabot_day(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.dependabot_day, None)?;
-        Ok(())
-    }
-
-    pub fn save_use_continuous_deployment(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_continuous_deployment, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_use_continuous_deployment(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_continuous_deployment, None)?;
-        Ok(())
-    }
-
-    pub fn save_use_release_drafter(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_release_drafter, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_use_release_drafter(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_release_drafter, None)?;
-        Ok(())
-    }
-
-    pub fn save_use_multi_os_ci(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_multi_os_ci, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_use_multi_os_ci(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.use_multi_os_ci, None)?;
-        Ok(())
-    }
-
-    pub fn save_include_docs(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.include_docs, Some(value))?;
-        Ok(())
-    }
-
-    pub fn reset_include_docs(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.include_docs, None)?;
-        Ok(())
-    }
-
-    fn handle_save_config<F, T>(&self, func: F, value: Option<T>) -> Result<()>
+    pub fn set<F, T>(&self, func: F, value: Option<T>) -> Result<()>
     where
         F: FnOnce(&mut Self) -> &mut Option<T>,
     {
@@ -366,18 +181,6 @@ impl Config {
         *field = value;
         config.save()?;
 
-        Ok(())
-    }
-
-    #[cfg(feature = "fastapi")]
-    pub fn save_is_fastapi_project(&self, value: bool) -> Result<()> {
-        self.handle_save_config(|config| &mut config.is_fastapi_project, Some(value))?;
-        Ok(())
-    }
-
-    #[cfg(feature = "fastapi")]
-    pub fn reset_is_fastapi_project(&self) -> Result<()> {
-        self.handle_save_config(|config| &mut config.is_fastapi_project, None)?;
         Ok(())
     }
 
@@ -531,7 +334,10 @@ mod tests {
 
         assert!(config.load_config().is_err());
         assert!(config
-            .save_creator_email("someone@email.com".to_string())
+            .set(
+                |c| &mut c.creator_email,
+                Some("someone@email.com".to_string())
+            )
             .is_err());
         assert_eq!(read_to_string(config_file).unwrap(), invalid);
     }
@@ -540,7 +346,9 @@ mod tests {
     fn test_save_creator() {
         let config = mock_config();
         let expected = "Some Person".to_string();
-        config.save_creator(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.creator, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.creator, Some(expected));
@@ -549,8 +357,10 @@ mod tests {
     #[test]
     fn test_reset_creator() {
         let config = mock_config();
-        config.save_creator("Some Person".to_string()).unwrap();
-        config.reset_creator().unwrap();
+        config
+            .set(|c| &mut c.creator, Some("Some Person".to_string()))
+            .unwrap();
+        config.set(|c| &mut c.creator, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert!(result.creator.is_none());
@@ -560,7 +370,9 @@ mod tests {
     fn test_save_creator_email() {
         let config = mock_config();
         let expected = "someone@email.com".to_string();
-        config.save_creator_email(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.creator_email, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.creator_email, Some(expected));
@@ -570,9 +382,12 @@ mod tests {
     fn test_reset_creator_email() {
         let config = mock_config();
         config
-            .save_creator_email("someone@email.com".to_string())
+            .set(
+                |c| &mut c.creator_email,
+                Some("someone@email.com".to_string()),
+            )
             .unwrap();
-        config.reset_creator_email().unwrap();
+        config.set(|c| &mut c.creator_email, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.creator_email, None);
@@ -582,7 +397,9 @@ mod tests {
     fn test_save_license() {
         let config = mock_config();
         let expected = LicenseType::Apache2;
-        config.save_license(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.license, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.license, Some(expected));
@@ -591,8 +408,10 @@ mod tests {
     #[test]
     fn test_reset_license() {
         let config = mock_config();
-        config.save_license(LicenseType::Apache2).unwrap();
-        config.reset_license().unwrap();
+        config
+            .set(|c| &mut c.license, Some(LicenseType::Apache2))
+            .unwrap();
+        config.set(|c| &mut c.license, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.license, None);
@@ -620,7 +439,7 @@ mod tests {
     fn test_reset_python_version() {
         let config = mock_config();
         config.save_python_version("3.12".to_string()).unwrap();
-        config.reset_python_version().unwrap();
+        config.set(|c| &mut c.python_version, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.python_version, None);
@@ -648,7 +467,7 @@ mod tests {
     fn test_reset_min_python_version() {
         let config = mock_config();
         config.save_min_python_version("3.12".to_string()).unwrap();
-        config.reset_min_python_version().unwrap();
+        config.set(|c| &mut c.min_python_version, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.min_python_version, None);
@@ -658,7 +477,9 @@ mod tests {
     fn test_save_project_manager() {
         let config = mock_config();
         let expected = ProjectManager::Maturin;
-        config.save_project_manager(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.project_manager, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.project_manager, Some(expected));
@@ -668,9 +489,9 @@ mod tests {
     fn test_reset_project_manager() {
         let config = mock_config();
         config
-            .save_project_manager(ProjectManager::Maturin)
+            .set(|c| &mut c.project_manager, Some(ProjectManager::Maturin))
             .unwrap();
-        config.reset_project_manager().unwrap();
+        config.set(|c| &mut c.project_manager, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.project_manager, None);
@@ -680,7 +501,9 @@ mod tests {
     fn test_save_pyo3_python_manger() {
         let config = mock_config();
         let expected = Pyo3PythonManager::Uv;
-        config.save_pyo3_python_manager(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.pyo3_python_manager, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.pyo3_python_manager, Some(expected));
@@ -690,9 +513,9 @@ mod tests {
     fn test_reset_pyo3_project_manager() {
         let config = mock_config();
         config
-            .save_pyo3_python_manager(Pyo3PythonManager::Uv)
+            .set(|c| &mut c.pyo3_python_manager, Some(Pyo3PythonManager::Uv))
             .unwrap();
-        config.reset_pyo3_python_manager().unwrap();
+        config.set(|c| &mut c.pyo3_python_manager, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.pyo3_python_manager, None);
@@ -702,7 +525,9 @@ mod tests {
     fn test_save_is_async_project() {
         let config = mock_config();
         let expected = true;
-        config.save_is_async_project(expected).unwrap();
+        config
+            .set(|c| &mut c.is_async_project, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.is_async_project, Some(expected));
@@ -711,8 +536,8 @@ mod tests {
     #[test]
     fn test_reset_is_async_project() {
         let config = mock_config();
-        config.save_is_async_project(true).unwrap();
-        config.reset_is_async_project().unwrap();
+        config.set(|c| &mut c.is_async_project, Some(true)).unwrap();
+        config.set(|c| &mut c.is_async_project, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.is_async_project, None);
@@ -722,7 +547,9 @@ mod tests {
     fn test_save_is_application() {
         let config = mock_config();
         let expected = false;
-        config.save_is_application(expected).unwrap();
+        config
+            .set(|c| &mut c.is_application, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.is_application, Some(expected));
@@ -731,8 +558,8 @@ mod tests {
     #[test]
     fn test_reset_is_application() {
         let config = mock_config();
-        config.save_is_application(false).unwrap();
-        config.reset_is_application().unwrap();
+        config.set(|c| &mut c.is_application, Some(false)).unwrap();
+        config.set(|c| &mut c.is_application, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.is_application, None);
@@ -768,7 +595,9 @@ mod tests {
         config
             .save_github_actions_python_test_versions("3.11, 3.12".to_string())
             .unwrap();
-        config.reset_github_actions_python_test_versions().unwrap();
+        config
+            .set(|c| &mut c.github_actions_python_test_versions, None)
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.github_actions_python_test_versions, None);
@@ -796,7 +625,7 @@ mod tests {
     fn test_reset_max_line_length() {
         let config = mock_config();
         config.save_max_line_length(42).unwrap();
-        config.reset_max_line_length().unwrap();
+        config.set(|c| &mut c.max_line_length, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.max_line_length, None);
@@ -806,7 +635,9 @@ mod tests {
     fn test_save_use_dependabot() {
         let config = mock_config();
         let expected = false;
-        config.save_use_dependabot(expected).unwrap();
+        config
+            .set(|c| &mut c.use_dependabot, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_dependabot, Some(expected));
@@ -815,8 +646,8 @@ mod tests {
     #[test]
     fn test_reset_use_dependabot() {
         let config = mock_config();
-        config.save_use_dependabot(false).unwrap();
-        config.reset_use_dependabot().unwrap();
+        config.set(|c| &mut c.use_dependabot, Some(false)).unwrap();
+        config.set(|c| &mut c.use_dependabot, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_dependabot, None);
@@ -826,7 +657,9 @@ mod tests {
     fn test_save_dependabot_schedule() {
         let config = mock_config();
         let expected = DependabotSchedule::Weekly;
-        config.save_dependabot_schedule(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.dependabot_schedule, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_schedule, Some(expected));
@@ -836,9 +669,12 @@ mod tests {
     fn test_reset_dependabot_schedule() {
         let config = mock_config();
         config
-            .save_dependabot_schedule(DependabotSchedule::Weekly)
+            .set(
+                |c| &mut c.dependabot_schedule,
+                Some(DependabotSchedule::Weekly),
+            )
             .unwrap();
-        config.reset_dependabot_schedule().unwrap();
+        config.set(|c| &mut c.dependabot_schedule, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_schedule, None);
@@ -848,7 +684,9 @@ mod tests {
     fn test_save_dependabot_day() {
         let config = mock_config();
         let expected = Day::Monday;
-        config.save_dependabot_day(expected.clone()).unwrap();
+        config
+            .set(|c| &mut c.dependabot_day, Some(expected.clone()))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_day, Some(expected));
@@ -857,8 +695,10 @@ mod tests {
     #[test]
     fn test_reset_dependabot_day() {
         let config = mock_config();
-        config.save_dependabot_day(Day::Tuesday).unwrap();
-        config.reset_dependabot_day().unwrap();
+        config
+            .set(|c| &mut c.dependabot_day, Some(Day::Tuesday))
+            .unwrap();
+        config.set(|c| &mut c.dependabot_day, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.dependabot_day, None);
@@ -868,7 +708,9 @@ mod tests {
     fn test_save_use_continuous_deployment() {
         let config = mock_config();
         let expected = false;
-        config.save_use_continuous_deployment(expected).unwrap();
+        config
+            .set(|c| &mut c.use_continuous_deployment, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_continuous_deployment, Some(expected));
@@ -877,8 +719,12 @@ mod tests {
     #[test]
     fn test_reset_use_continuous_deployment() {
         let config = mock_config();
-        config.save_use_continuous_deployment(false).unwrap();
-        config.reset_use_continuous_deployment().unwrap();
+        config
+            .set(|c| &mut c.use_continuous_deployment, Some(false))
+            .unwrap();
+        config
+            .set(|c| &mut c.use_continuous_deployment, None)
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_continuous_deployment, None);
@@ -888,7 +734,9 @@ mod tests {
     fn test_save_use_release_drafter() {
         let config = mock_config();
         let expected = false;
-        config.save_use_release_drafter(expected).unwrap();
+        config
+            .set(|c| &mut c.use_release_drafter, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_release_drafter, Some(expected));
@@ -897,8 +745,10 @@ mod tests {
     #[test]
     fn test_reset_use_release_drafter() {
         let config = mock_config();
-        config.save_use_release_drafter(false).unwrap();
-        config.reset_use_release_drafter().unwrap();
+        config
+            .set(|c| &mut c.use_release_drafter, Some(false))
+            .unwrap();
+        config.set(|c| &mut c.use_release_drafter, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_release_drafter, None);
@@ -908,7 +758,9 @@ mod tests {
     fn test_save_use_multi_os_ci() {
         let config = mock_config();
         let expected = false;
-        config.save_use_multi_os_ci(expected).unwrap();
+        config
+            .set(|c| &mut c.use_multi_os_ci, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_multi_os_ci, Some(expected));
@@ -917,8 +769,8 @@ mod tests {
     #[test]
     fn test_reset_use_multi_os_ci() {
         let config = mock_config();
-        config.save_use_multi_os_ci(false).unwrap();
-        config.reset_use_multi_os_ci().unwrap();
+        config.set(|c| &mut c.use_multi_os_ci, Some(false)).unwrap();
+        config.set(|c| &mut c.use_multi_os_ci, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.use_multi_os_ci, None);
@@ -928,7 +780,7 @@ mod tests {
     fn test_save_include_docs() {
         let config = mock_config();
         let expected = true;
-        config.save_include_docs(expected).unwrap();
+        config.set(|c| &mut c.include_docs, Some(expected)).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.include_docs, Some(expected));
@@ -937,8 +789,8 @@ mod tests {
     #[test]
     fn test_reset_include_docs() {
         let config = mock_config();
-        config.save_include_docs(true).unwrap();
-        config.reset_include_docs().unwrap();
+        config.set(|c| &mut c.include_docs, Some(true)).unwrap();
+        config.set(|c| &mut c.include_docs, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.include_docs, None);
@@ -949,7 +801,9 @@ mod tests {
     fn test_save_is_fastapi_project() {
         let config = mock_config();
         let expected = true;
-        config.save_is_fastapi_project(expected).unwrap();
+        config
+            .set(|c| &mut c.is_fastapi_project, Some(expected))
+            .unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.is_fastapi_project, Some(expected));
@@ -959,8 +813,10 @@ mod tests {
     #[test]
     fn test_reset_is_fastapi_project() {
         let config = mock_config();
-        config.save_is_fastapi_project(true).unwrap();
-        config.reset_is_fastapi_project().unwrap();
+        config
+            .set(|c| &mut c.is_fastapi_project, Some(true))
+            .unwrap();
+        config.set(|c| &mut c.is_fastapi_project, None).unwrap();
         let result = config.load_config().unwrap();
 
         assert_eq!(result.is_fastapi_project, None);
