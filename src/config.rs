@@ -1,7 +1,8 @@
 use std::{
     fmt::Display,
-    fs::{create_dir_all, read_to_string, File},
-    path::PathBuf,
+    fs::{create_dir_all, read_to_string, remove_file, rename, File},
+    io::Write,
+    path::{Path, PathBuf},
     rc::Rc,
 };
 
@@ -116,8 +117,11 @@ impl Config {
 
                 match &*self.config_file_path {
                     Some(c) => {
-                        let config_file = File::create(c)?;
-                        serde_json::to_writer_pretty(config_file, self)?;
+                        let tmp_path = c.with_extension("json.tmp");
+                        let content = serde_json::to_string_pretty(self)?;
+                        write_then_rename(&tmp_path, c, &content).inspect_err(|_| {
+                            let _ = remove_file(&tmp_path);
+                        })?;
                     }
                     None => {
                         bail!("Error saving config file");
@@ -234,6 +238,13 @@ impl Config {
     }
 }
 
+fn write_then_rename(tmp_path: &Path, path: &Path, content: &str) -> std::io::Result<()> {
+    let mut tmp_file = File::create(tmp_path)?;
+    tmp_file.write_all(content.as_bytes())?;
+    tmp_file.sync_all()?;
+    rename(tmp_path, path)
+}
+
 fn config_dir() -> Rc<Option<PathBuf>> {
     let config_dir: Option<PathBuf> = dirs::config_dir();
 
@@ -323,6 +334,31 @@ mod tests {
         let result = config.load_config().unwrap();
 
         assert_eq!(result, config);
+    }
+
+    #[test]
+    fn test_failed_save_keeps_existing_config() {
+        let mut config = mock_config();
+        config.creator = Some("Some Person".to_string());
+        config.save().unwrap();
+        let config_file = config.config_file_path.as_ref().as_ref().unwrap();
+        let saved = read_to_string(config_file).unwrap();
+        create_dir_all(config_file.with_extension("json.tmp")).unwrap();
+
+        config.creator = Some("Someone Else".to_string());
+        assert!(config.save().is_err());
+        assert_eq!(read_to_string(config_file).unwrap(), saved);
+    }
+
+    #[test]
+    fn test_failed_save_removes_tmp_file() {
+        let config = mock_config();
+        let config_file = config.config_file_path.as_ref().as_ref().unwrap();
+        remove_file(config_file).unwrap();
+        create_dir_all(config_file.join("blocker")).unwrap();
+
+        assert!(config.save().is_err());
+        assert!(!config_file.with_extension("json.tmp").exists());
     }
 
     #[test]
