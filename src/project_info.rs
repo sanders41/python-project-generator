@@ -403,13 +403,10 @@ fn project_manager_prompt(default: Option<ProjectManager>) -> Result<ProjectMana
     parse_project_manager(&input)
 }
 
-fn pyo3_python_manager_prompt(default: Option<Pyo3PythonManager>) -> Result<Pyo3PythonManager> {
+fn pyo3_python_manager_prompt(default: Pyo3PythonManager) -> Result<Pyo3PythonManager> {
     let default_str = match default {
-        Some(d) => match d {
-            Pyo3PythonManager::Uv => "1".to_string(),
-            Pyo3PythonManager::Setuptools => "2".to_string(),
-        },
-        None => "Uv".to_string(),
+        Pyo3PythonManager::Uv => "1".to_string(),
+        Pyo3PythonManager::Setuptools => "2".to_string(),
     };
     let prompt_text =
         "PyO3 Python Manager\n  1 - uv\n  2 - setuptools\n  Choose from [1, 2]".to_string();
@@ -610,16 +607,11 @@ pub fn get_project_info(use_defaults: bool) -> Result<ProjectInfo> {
     };
 
     let pyo3_python_manager = if project_manager == ProjectManager::Maturin {
+        let default = config.pyo3_python_manager.unwrap_or_default();
         if use_defaults {
-            if let Some(default) = config.pyo3_python_manager {
-                Some(default)
-            } else {
-                let default = config.pyo3_python_manager.unwrap_or_default();
-                Some(pyo3_python_manager_prompt(Some(default))?)
-            }
+            Some(default)
         } else {
-            let default = config.pyo3_python_manager.unwrap_or_default();
-            Some(pyo3_python_manager_prompt(Some(default))?)
+            Some(pyo3_python_manager_prompt(default)?)
         }
     } else {
         None
