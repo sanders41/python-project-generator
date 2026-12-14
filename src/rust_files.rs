@@ -1,7 +1,7 @@
-use anyhow::{bail, Result};
+use anyhow::Result;
 
 use crate::{
-    file_manager::save_file_with_content,
+    file_manager::{run_command, save_file_with_content},
     licenses::license_str,
     project_generator::toml_escape,
     project_info::{LicenseType, ProjectInfo},
@@ -49,15 +49,12 @@ pub fn save_cargo_toml_file(project_info: &ProjectInfo) -> Result<()> {
 }
 
 pub fn cargo_add_pyo3(project_info: &ProjectInfo) -> Result<()> {
-    let output = std::process::Command::new("cargo")
-        .args(["add", "pyo3", "--features", "extension-module"])
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to add pyo3 dependency: {stderr}");
-    }
+    run_command(
+        "cargo",
+        &["add", "pyo3", "--features", "extension-module"],
+        &project_info.base_dir(),
+        "Failed to add pyo3 dependency",
+    )?;
 
     Ok(())
 }

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use anyhow::{bail, Result};
 
 use crate::{
+    file_manager::run_command,
     project_generator::{determine_dev_packages, format_package_with_extras},
     project_info::{ProjectInfo, ProjectManager, Pyo3PythonManager},
 };
@@ -25,15 +26,12 @@ fn uv_dev_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
     let package_refs: Vec<&str> = package_specs.iter().map(|s| s.as_str()).collect();
     args.extend(package_refs);
 
-    let output = std::process::Command::new("uv")
-        .args(args)
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install dev dependencies: {stderr}");
-    }
+    run_command(
+        "uv",
+        &args,
+        &project_info.base_dir(),
+        "Failed to install dev dependencies",
+    )?;
 
     Ok(())
 }
@@ -42,16 +40,12 @@ pub fn ensure_venv_python(project_info: &ProjectInfo) -> Result<PathBuf> {
     let base_dir = project_info.base_dir().canonicalize()?;
     let venv_path = base_dir.join(".venv");
     if !venv_path.exists() {
-        let venv_output =
-            std::process::Command::new(if cfg!(windows) { "python" } else { "python3" })
-                .args(["-m", "venv", ".venv"])
-                .current_dir(&base_dir)
-                .output()?;
-
-        if !venv_output.status.success() {
-            let stderr = String::from_utf8_lossy(&venv_output.stderr);
-            bail!("Failed to create virtual environment: {stderr}");
-        }
+        run_command(
+            if cfg!(windows) { "python" } else { "python3" },
+            &["-m", "venv", ".venv"],
+            &base_dir,
+            "Failed to create virtual environment",
+        )?;
     }
 
     Ok(if cfg!(windows) {
@@ -71,28 +65,21 @@ fn setuptools_dev_dependency_installer(project_info: &ProjectInfo) -> Result<()>
     let package_refs: Vec<&str> = package_specs.iter().map(|s| s.as_str()).collect();
     args.extend(package_refs);
 
-    let output = std::process::Command::new(&python_bin)
-        .args(args)
-        .current_dir(project_info.base_dir())
-        .output()?;
+    let base_dir = project_info.base_dir();
+    run_command(
+        &python_bin,
+        &args,
+        &base_dir,
+        "Failed to install dev dependencies",
+    )?;
+    let freeze = run_command(
+        &python_bin,
+        &["-m", "pip", "freeze"],
+        &base_dir,
+        "Failed to get pip freeze output",
+    )?;
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install dev dependencies: {stderr}");
-    }
-
-    let freeze = std::process::Command::new(python_bin)
-        .args(["-m", "pip", "freeze"])
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !freeze.status.success() {
-        let stderr = String::from_utf8_lossy(&freeze.stderr);
-        bail!("Failed to get pip freeze output: {stderr}");
-    }
-
-    let requirements_path = project_info.base_dir().join("requirements-dev.txt");
-    std::fs::write(requirements_path, freeze.stdout)?;
+    std::fs::write(base_dir.join("requirements-dev.txt"), freeze)?;
 
     Ok(())
 }
@@ -119,15 +106,12 @@ pub fn update_prek_hooks(project_info: &ProjectInfo) -> Result<()> {
 }
 
 fn uv_prek_autoupdate(project_info: &ProjectInfo) -> Result<()> {
-    let output = std::process::Command::new("uv")
-        .args(["run", "prek", "autoupdate"])
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to update prek hooks: {stderr}");
-    }
+    run_command(
+        "uv",
+        &["run", "prek", "autoupdate"],
+        &project_info.base_dir(),
+        "Failed to update prek hooks",
+    )?;
 
     Ok(())
 }
@@ -146,15 +130,12 @@ fn setuptools_prek_autoupdate(project_info: &ProjectInfo) -> Result<()> {
         venv_path.join("bin").join("prek")
     };
 
-    let output = std::process::Command::new(&python_bin)
-        .args(["autoupdate"])
-        .current_dir(base_dir)
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to update prek hooks: {stderr}");
-    }
+    run_command(
+        &python_bin,
+        &["autoupdate"],
+        &base_dir,
+        "Failed to update prek hooks",
+    )?;
 
     Ok(())
 }
@@ -181,15 +162,12 @@ pub fn install_prek_hooks(project_info: &ProjectInfo) -> Result<()> {
 }
 
 fn uv_prek_install(project_info: &ProjectInfo) -> Result<()> {
-    let output = std::process::Command::new("uv")
-        .args(["run", "prek", "install"])
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install prek hooks: {stderr}");
-    }
+    run_command(
+        "uv",
+        &["run", "prek", "install"],
+        &project_info.base_dir(),
+        "Failed to install prek hooks",
+    )?;
 
     Ok(())
 }
@@ -208,15 +186,12 @@ fn setuptools_prek_install(project_info: &ProjectInfo) -> Result<()> {
         venv_path.join("bin").join("prek")
     };
 
-    let output = std::process::Command::new(&python_bin)
-        .args(["install"])
-        .current_dir(base_dir)
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install prek hooks: {stderr}");
-    }
+    run_command(
+        &python_bin,
+        &["install"],
+        &base_dir,
+        "Failed to install prek hooks",
+    )?;
 
     Ok(())
 }

@@ -2,6 +2,7 @@ use anyhow::{bail, Result};
 
 use crate::{
     dev_dependency_installer::ensure_venv_python,
+    file_manager::run_command,
     project_info::{ProjectInfo, ProjectManager, Pyo3PythonManager},
 };
 
@@ -38,28 +39,22 @@ fn uv_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result<()> {
     let dependencies = FASTAPI_BASE_DEPENDENCIES.to_vec();
     let mut args = vec!["add"];
     args.extend(dependencies);
-    let output = std::process::Command::new("uv")
-        .args(args)
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install FastAPI dependencies: {stderr}");
-    }
+    run_command(
+        "uv",
+        &args,
+        &project_info.base_dir(),
+        "Failed to install FastAPI dependencies",
+    )?;
 
     let dev_dependencies = FASTAPI_BASE_DEV_DEPENDENCIES.to_vec();
     let mut dev_args = vec!["add", "--group=dev"];
     dev_args.extend(dev_dependencies);
-    let output = std::process::Command::new("uv")
-        .args(dev_args)
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install FastAPI dependencies: {stderr}");
-    }
+    run_command(
+        "uv",
+        &dev_args,
+        &project_info.base_dir(),
+        "Failed to install FastAPI dependencies",
+    )?;
 
     Ok(())
 }
@@ -69,40 +64,30 @@ fn setuptools_fastapi_dependency_installer(project_info: &ProjectInfo) -> Result
 
     let mut args = vec!["-m", "pip", "install"];
     args.extend(FASTAPI_BASE_DEPENDENCIES);
-    let output = std::process::Command::new(&python_bin)
-        .args(args)
-        .current_dir(project_info.base_dir())
-        .output()?;
+    let base_dir = project_info.base_dir();
+    run_command(
+        &python_bin,
+        &args,
+        &base_dir,
+        "Failed to install FastAPI dependencies",
+    )?;
+    let freeze = run_command(
+        &python_bin,
+        &["-m", "pip", "freeze"],
+        &base_dir,
+        "Failed to get pip freeze output",
+    )?;
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install FastAPI dependencies: {stderr}");
-    }
-
-    let freeze = std::process::Command::new(&python_bin)
-        .args(["-m", "pip", "freeze"])
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !freeze.status.success() {
-        let stderr = String::from_utf8_lossy(&freeze.stderr);
-        bail!("Failed to get pip freeze output: {stderr}");
-    }
-
-    let requirements_path = project_info.base_dir().join("requirements.txt");
-    std::fs::write(requirements_path, freeze.stdout)?;
+    std::fs::write(base_dir.join("requirements.txt"), freeze)?;
 
     let mut dev_args = vec!["-m", "pip", "install"];
     dev_args.extend(FASTAPI_BASE_DEV_DEPENDENCIES);
-    let output = std::process::Command::new(&python_bin)
-        .args(dev_args)
-        .current_dir(project_info.base_dir())
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to install FastAPI dev dependencies: {stderr}");
-    }
+    run_command(
+        &python_bin,
+        &dev_args,
+        &base_dir,
+        "Failed to install FastAPI dev dependencies",
+    )?;
 
     Ok(())
 }

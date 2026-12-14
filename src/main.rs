@@ -17,7 +17,7 @@ mod utils;
 
 use std::{fs::remove_dir_all, process::exit, time::Duration};
 
-use anyhow::{anyhow, bail, Error, Result};
+use anyhow::{Error, Result};
 use clap::Parser;
 use cli::ApplicationOrLib;
 use colored::*;
@@ -27,6 +27,7 @@ use crate::{
     cli::{Args, Command, Param},
     config::Config,
     dev_dependency_installer::{install_dev_dependencies, install_prek_hooks, update_prek_hooks},
+    file_manager::run_command,
     project_generator::generate_project,
     project_info::{get_project_info, ProjectInfo, ProjectManager},
     rust_files::cargo_add_pyo3,
@@ -38,16 +39,12 @@ use crate::fastapi::{
 };
 
 fn git_init(project_info: &ProjectInfo) -> Result<()> {
-    let output = std::process::Command::new("git")
-        .arg("init")
-        .current_dir(project_info.base_dir())
-        .output()
-        .map_err(|e| anyhow!("Failed to run git: {e}"))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!("Failed to initialize git: {stderr}");
-    }
+    run_command(
+        "git",
+        &["init"],
+        &project_info.base_dir(),
+        "Failed to initialize git",
+    )?;
 
     Ok(())
 }
