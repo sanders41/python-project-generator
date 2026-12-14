@@ -102,7 +102,7 @@ PRODUCTION_MODE=false
 "#
     .to_string();
 
-    info.push_str("DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:{POSTGRES_PORT}/${POSTGRES_DB}\n");
+    info.push_str("DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}\n");
 
     info
 }
@@ -414,5 +414,14 @@ mod tests {
 
         assert!(content.contains("SECRET_KEY=changethis\n"));
         assert!(content.contains("POSTGRES_PASSWORD=changethis\n"));
+    }
+
+    #[test]
+    fn test_create_example_env_file_database_url() {
+        let content = create_example_env_file();
+
+        assert!(content.contains(
+            "DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}\n"
+        ));
     }
 }
