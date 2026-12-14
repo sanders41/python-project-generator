@@ -1317,45 +1317,14 @@ fn create_dependabot_schedule(
             DependabotSchedule::Daily => r#"schedule:
       interval: daily"#
                 .to_string(),
-            DependabotSchedule::Weekly => {
-                if let Some(day) = dependabot_day {
-                    match day {
-                        Day::Monday => r#"schedule:
-      interval: weekly
-      day: monday"#
-                            .to_string(),
-                        Day::Tuesday => r#"schedule:
-      interval: weekly
-      day: tuesday"#
-                            .to_string(),
-                        Day::Wednesday => r#"schedule:
-      interval: weekly
-      day: wednesday"#
-                            .to_string(),
-                        Day::Thursday => r#"schedule:
-      interval: weekly
-      day: thursday"#
-                            .to_string(),
-                        Day::Friday => r#"schedule:
-      interval: weekly
-      day: friday"#
-                            .to_string(),
-                        Day::Saturday => r#"schedule:
-      interval: weekly
-      day: saturday"#
-                            .to_string(),
-                        Day::Sunday => r#"schedule:
-      interval: weekly
-      day: sunday"#
-                            .to_string(),
-                    }
-                } else {
-                    r#"schedule:
-      interval: weekly
-      day: monday"#
-                        .to_string()
-                }
-            }
+            DependabotSchedule::Weekly => format!(
+                "schedule:\n      interval: weekly\n      day: {}",
+                dependabot_day
+                    .as_ref()
+                    .unwrap_or(&Day::Monday)
+                    .to_string()
+                    .to_lowercase()
+            ),
             DependabotSchedule::Monthly => r#"schedule:
       interval: monthly"#
                 .to_string(),
