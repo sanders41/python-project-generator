@@ -1860,7 +1860,7 @@ jobs:
   update_release_draft:
     runs-on: ubuntu-latest
     steps:
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@v8
         with:
           config-name: release_drafter_template.yml
         env:
@@ -1891,7 +1891,7 @@ categories:
       label: "bug"
   - type: "version-resolver"
     semver-increment: "patch"
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+change-template: "- $CHANGE_TITLE @$CHANGE_AUTHOR (#$CHANGE_NUMBER)"
 template: |
   ## Changes
 
